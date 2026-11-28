@@ -1,0 +1,51 @@
+import { lazy, Suspense } from 'react';
+import { Route, Routes } from 'react-router';
+import { FullPageSpinner, GuestOnly, RequireAuth, RequirePermission } from './auth/guards';
+import { AppLayout } from './components/AppLayout';
+import { LoginPage } from './pages/auth/LoginPage';
+import { RegisterPage } from './pages/auth/RegisterPage';
+import { VerifyEmailPage } from './pages/auth/VerifyEmailPage';
+import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
+import { AcceptInvitePage } from './pages/auth/AcceptInvitePage';
+import { DashboardPage } from './pages/DashboardPage';
+import { NotFoundPage } from './pages/NotFoundPage';
+
+// Admin pages are split into separate chunks and loaded on demand.
+const UsersPage = lazy(() => import('./pages/admin/UsersPage').then((m) => ({ default: m.UsersPage })));
+const RolesPage = lazy(() => import('./pages/admin/RolesPage').then((m) => ({ default: m.RolesPage })));
+const HierarchyPage = lazy(() => import('./pages/admin/HierarchyPage').then((m) => ({ default: m.HierarchyPage })));
+const OrganizationPage = lazy(() => import('./pages/admin/OrganizationPage').then((m) => ({ default: m.OrganizationPage })));
+const AuditLogPage = lazy(() => import('./pages/admin/AuditLogPage').then((m) => ({ default: m.AuditLogPage })));
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
+
+export function App() {
+  return (
+    <Suspense fallback={<FullPageSpinner />}>
+    <Routes>
+      <Route element={<GuestOnly />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+      </Route>
+      {/* Token links work whether or not someone is signed in. */}
+      <Route path="/verify-email" element={<VerifyEmailPage />} />
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/accept-invite" element={<AcceptInvitePage />} />
+
+      <Route element={<RequireAuth />}>
+        <Route element={<AppLayout />}>
+          <Route index element={<DashboardPage />} />
+          <Route path="profile" element={<ProfilePage />} />
+          <Route path="users" element={<RequirePermission permission="users:read"><UsersPage /></RequirePermission>} />
+          <Route path="roles" element={<RequirePermission permission="roles:read"><RolesPage /></RequirePermission>} />
+          <Route path="hierarchy" element={<RequirePermission permission="hierarchy:read"><HierarchyPage /></RequirePermission>} />
+          <Route path="organization" element={<RequirePermission permission="organization:update"><OrganizationPage /></RequirePermission>} />
+          <Route path="audit-log" element={<RequirePermission permission="audit_logs:read"><AuditLogPage /></RequirePermission>} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Route>
+    </Routes>
+    </Suspense>
+  );
+}
