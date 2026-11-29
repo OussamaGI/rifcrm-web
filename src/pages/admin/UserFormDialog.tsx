@@ -8,6 +8,7 @@ import { useInviteUser, useRoles, useUpdateUser, useUserOptions } from '../../ap
 import type { User } from '../../api/types';
 import { useNotify } from '../../components/Notifier';
 import { emailSchema, fullName, nameSchema } from '../../utils/validation';
+import { useFullScreenDialog } from '../../components/useFullScreenDialog';
 
 const schema = yup.object({
   email: emailSchema,
@@ -27,6 +28,7 @@ interface Props {
 }
 
 export function UserFormDialog({ open, user, onClose }: Props) {
+  const fullScreen = useFullScreenDialog();
   const editing = !!user;
   const notify = useNotify();
   const roles = useRoles(open);
@@ -79,7 +81,7 @@ export function UserFormDialog({ open, user, onClose }: Props) {
   };
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" fullScreen={fullScreen}>
       <DialogTitle>{editing ? `Edit ${fullName(user)}` : 'Invite a user'}</DialogTitle>
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <DialogContent>

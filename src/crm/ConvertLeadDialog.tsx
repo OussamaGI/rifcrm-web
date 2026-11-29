@@ -9,11 +9,13 @@ import type { CrmRecord, RecordRef } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { useNotify } from '../components/Notifier';
 import { ReferenceInput } from './ReferenceInput';
+import { useFullScreenDialog } from '../components/useFullScreenDialog';
 
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString().slice(0, 10);
 
 /** Converts a lead into an account (new or existing), a contact and optionally an opportunity. */
 export function ConvertLeadDialog({ lead, open, onClose }: { lead: CrmRecord; open: boolean; onClose: () => void }) {
+  const fullScreen = useFullScreenDialog();
   const { can } = useAuth();
   const notify = useNotify();
   const navigate = useNavigate();
@@ -63,7 +65,7 @@ export function ConvertLeadDialog({ lead, open, onClose }: { lead: CrmRecord; op
   };
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" fullScreen={fullScreen}>
       <DialogTitle>Convert {lead.title}</DialogTitle>
       <DialogContent>
         <Stack spacing={2}>

@@ -8,6 +8,7 @@ import { useSaveModule } from '../../../api/builder';
 import { useNotify } from '../../../components/Notifier';
 import { IconPicker } from './IconPicker';
 import { MODULE_NAME_RE, toModuleName } from './builder';
+import { useFullScreenDialog } from '../../../components/useFullScreenDialog';
 
 const schema = yup.object({
   displayName: yup.string().trim().required('Enter a name').max(100),
@@ -22,6 +23,7 @@ const EMPTY: Values = { displayName: '', singularName: '', name: '', description
 
 /** Step 1 of building a module: its names and icon. Fields come next, in the builder. */
 export function ModuleCreateDialog({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (name: string) => void }) {
+  const fullScreen = useFullScreenDialog();
   const save = useSaveModule();
   const notify = useNotify();
   const { register, handleSubmit, reset, setValue, watch, getFieldState, setError, formState: { errors, isSubmitting } } = useForm<Values>({
@@ -54,7 +56,7 @@ export function ModuleCreateDialog({ open, onClose, onCreated }: { open: boolean
   };
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" fullScreen={fullScreen}>
       <DialogTitle>New module</DialogTitle>
       <form onSubmit={handleSubmit(onSubmit)} noValidate>
         <DialogContent dividers>

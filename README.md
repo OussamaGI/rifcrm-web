@@ -56,3 +56,40 @@ Module pages are generated from the metadata returned by `GET /api/v1/modules`. 
   - **Settings:** names, icon, the fields that make up the record title, enable/disable, and delete. Delete asks you to type the module's API name to confirm.
 - Each change invalidates `['modules']` (navigation and forms), `['builder']` and the role permission catalog. The role editor lists custom modules under *Custom modules*.
 - `builder.ts` holds the pure helpers (name suggestions, options form ↔ payload, layout moves and checks) and is unit tested.
+
+## Notifications, reports and mobile (Phase 4)
+
+- **Notifications:** `NotificationBell` sits in the top bar. It polls `/notifications/unread-count` every 30 s (WebSocket push is deferred) and opens a popover with *Unread* / *All* tabs. Opening a notification marks it read and navigates to its link. *Mark all read* clears the badge. Users turn email copies on or off from *My profile*.
+- **Reports** (`/reports`, needs `reports:read`; code in `src/pages/reports/`):
+  - Period presets and custom dates, all in UTC, plus the *Group by* interval. Everything is kept in the URL.
+  - KPI tiles, the trend, and the team table, with users indented by hierarchy depth and a total row.
+  - *Export CSV* (needs `reports:export`).
+  - An *Organization* scope toggle, shown only with `view_all` on leads, opportunities, tasks and activities.
+  - The trend is four small single-series column charts, each with its own scale, plus a *Show as table* view. Each bar has a hover tooltip, and each chart has an accessible label.
+- **Dashboard:** with `reports:read` it adds *My team this month* (shown only when someone reports to you) and *Recent activity* (changes by you and your team).
+- **Mobile:**
+  - The main area has `min-width: 0`, so wide tables scroll inside their card instead of widening the page. Every page was checked at 390 px.
+  - Table containers are positioned, so visually hidden labels can't overflow.
+  - Form dialogs are full screen below 600 px (`useFullScreenDialog`), and smaller dialogs get 16 px margins.
+  - KPI and count grids use `minmax(0, 1fr)`.
+
+## Security headers
+
+Production builds (`npm run build`) add a Content-Security-Policy meta tag (see `CSP` in `vite.config.ts`):
+
+```text
+default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:;
+font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'
+```
+
+`style-src 'unsafe-inline'` is needed because MUI/Emotion inject `<style>` tags. The SPA calls the API same-origin (`/api`, `/uploads`), so the static host or reverse proxy must route those paths to the API. Some headers can't be set from a meta tag, so the host should send them:
+
+```text
+Content-Security-Policy: frame-ancestors 'none'
+X-Content-Type-Options: nosniff
+Referrer-Policy: strict-origin-when-cross-origin
+Strict-Transport-Security: max-age=31536000; includeSubDomains
+```
+
+The API's `WEB_ORIGIN` must equal the SPA's public origin. CORS and the refresh-cookie origin check both rely on it.
+

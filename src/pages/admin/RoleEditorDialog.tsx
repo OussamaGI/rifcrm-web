@@ -8,6 +8,7 @@ import { usePermissionCatalog, useSaveRole } from '../../api/hooks';
 import type { Role } from '../../api/types';
 import { useNotify } from '../../components/Notifier';
 import { compact, effectivePermissions, expand } from './permissionMatrix';
+import { useFullScreenDialog } from '../../components/useFullScreenDialog';
 
 const ACTIONS = ['create', 'read', 'update', 'delete', 'export', 'view_all'] as const;
 const ACTION_LABEL: Record<string, string> = { view_all: 'View all' };
@@ -25,6 +26,7 @@ interface Props {
 }
 
 export function RoleEditorDialog({ open, role, roles, readOnly, onClose }: Props) {
+  const fullScreen = useFullScreenDialog();
   const catalog = usePermissionCatalog();
   const save = useSaveRole();
   const notify = useNotify();
@@ -95,7 +97,7 @@ export function RoleEditorDialog({ open, role, roles, readOnly, onClose }: Props
   ].filter((g) => g.items.length > 0);
 
   return (
-    <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
+    <Dialog open={open} onClose={onClose} fullWidth maxWidth="md" fullScreen={fullScreen}>
       <DialogTitle>{readOnly ? role?.displayName : role ? `Edit role: ${role.displayName}` : 'New role'}</DialogTitle>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>

@@ -7,12 +7,14 @@ import { errorMessage } from '../api/client';
 import { useImportRecords } from '../api/records';
 import type { ImportResult, ModuleDef } from '../api/types';
 import { useNotify } from '../components/Notifier';
+import { useFullScreenDialog } from '../components/useFullScreenDialog';
 
 /**
  * Two-step CSV import: the file is first validated on the server (dry run),
  * then imported once the user has reviewed the preview.
  */
 export function ImportDialog({ module, open, onClose }: { module: ModuleDef; open: boolean; onClose: () => void }) {
+  const fullScreen = useFullScreenDialog();
   const notify = useNotify();
   const importer = useImportRecords(module.name);
   const [file, setFile] = useState<File | null>(null);
@@ -53,7 +55,7 @@ export function ImportDialog({ module, open, onClose }: { module: ModuleDef; ope
   const sample = module.fields.filter((f) => !f.readOnly).slice(0, 4).map((f) => f.label).join(', ');
 
   return (
-    <Dialog open={open} onClose={close} fullWidth maxWidth="sm">
+    <Dialog open={open} onClose={close} fullWidth maxWidth="sm" fullScreen={fullScreen}>
       <DialogTitle>Import {module.displayName.toLowerCase()}</DialogTitle>
       <DialogContent>
         <DialogContentText sx={{ mb: 2 }}>

@@ -1,8 +1,8 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
 import * as yup from 'yup';
-import { Alert, Autocomplete, Box, Button, Card, CardContent, Chip, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Autocomplete, Box, Button, Card, CardContent, Chip, FormControlLabel, Stack, Switch, TextField, Typography } from '@mui/material';
 import { api, errorMessage } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
 import { PageHeader } from '../components/PageHeader';
@@ -45,8 +45,22 @@ export function ProfilePage() {
     values: user ? { firstName: user.firstName, lastName: user.lastName, phone: user.phone ?? '', timezone: user.timezone, language: user.language } : undefined,
   });
   const pwd = useForm<PasswordForm>({ resolver: yupResolver(passwordFormSchema) });
+  const [emailOn, setEmailOn] = useState(user?.emailNotifications ?? true);
+  useEffect(() => setEmailOn(user?.emailNotifications ?? true), [user?.emailNotifications]);
 
   if (!user) return null;
+
+  const saveEmailNotifications = async (emailNotifications: boolean) => {
+    setEmailOn(emailNotifications); // optimistic; reverted on failure
+    try {
+      await api.patch('/users/me', { emailNotifications });
+      await reloadUser();
+      notify(emailNotifications ? 'Email notifications on' : 'Email notifications off');
+    } catch (err) {
+      setEmailOn(!emailNotifications);
+      notify(errorMessage(err), 'error');
+    }
+  };
 
   const saveProfile = async (v: ProfileForm) => {
     try {
@@ -149,6 +163,19 @@ export function ProfilePage() {
                 </Button>
               </Box>
             </Stack>
+          </CardContent>
+        </Card>
+
+        <Card variant="outlined">
+          <CardContent>
+            <Typography variant="h6" sx={{ mb: 1 }}>Notifications</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              You are notified in the app when someone assigns you a record and when a task or activity reminder is due.
+            </Typography>
+            <FormControlLabel
+              control={<Switch checked={emailOn} onChange={(e) => saveEmailNotifications(e.target.checked)} />}
+              label="Also send me these notifications by email"
+            />
           </CardContent>
         </Card>
 

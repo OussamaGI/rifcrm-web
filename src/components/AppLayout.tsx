@@ -12,9 +12,11 @@ import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import WidgetsOutlined from '@mui/icons-material/WidgetsOutlined';
+import InsightsOutlined from '@mui/icons-material/InsightsOutlined';
 import { useModules } from '../api/records';
 import { useAuth } from '../auth/AuthContext';
 import { ModuleIcon } from '../crm/ModuleIcon';
+import { NotificationBell } from './NotificationBell';
 import { UserAvatar } from './UserAvatar';
 import { fullName } from '../utils/validation';
 
@@ -27,7 +29,10 @@ interface NavItem {
   permission?: string;
 }
 
-const MAIN: NavItem[] = [{ to: '/', label: 'Dashboard', icon: <DashboardOutlined /> }];
+const MAIN: NavItem[] = [
+  { to: '/', label: 'Dashboard', icon: <DashboardOutlined /> },
+  { to: '/reports', label: 'Reports', icon: <InsightsOutlined />, permission: 'reports:read' },
+];
 const ADMIN: NavItem[] = [
   { to: '/users', label: 'Users', icon: <PeopleOutline />, permission: 'users:read' },
   { to: '/roles', label: 'Roles & Permissions', icon: <AdminPanelSettingsOutlined />, permission: 'roles:read' },
@@ -94,6 +99,7 @@ export function AppLayout() {
             </IconButton>
           )}
           <Box sx={{ flexGrow: 1 }} />
+          <NotificationBell />
           <Tooltip title="Account">
             <IconButton aria-label="Account menu" onClick={(e) => setMenuAnchor(e.currentTarget)}>
               {user && <UserAvatar user={user} size={34} />}
@@ -125,7 +131,7 @@ export function AppLayout() {
         </Drawer>
       </Box>
 
-      <Box component="main" sx={{ flexGrow: 1, p: { xs: 2, sm: 3 }, width: { md: `calc(100% - ${DRAWER_WIDTH}px)` }, bgcolor: 'background.default' }}>
+      <Box component="main" sx={{ flexGrow: 1, minWidth: 0, p: { xs: 2, sm: 3 }, width: { md: `calc(100% - ${DRAWER_WIDTH}px)` }, bgcolor: 'background.default' }}>
         <Toolbar />
         <Outlet />
       </Box>

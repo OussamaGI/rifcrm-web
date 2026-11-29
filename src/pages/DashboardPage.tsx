@@ -1,10 +1,16 @@
-import { Box, Card, CardActionArea, CardContent, CardHeader, Chip, Divider, LinearProgress, List, ListItemButton, ListItemText, Skeleton, Stack, Typography } from '@mui/material';
+import { Box, Card, CardActionArea, CardContent, CardHeader, Chip, Divider, LinearProgress, List, ListItem, ListItemAvatar, ListItemButton, ListItemText, Skeleton, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
 import { Link } from 'react-router';
 import PeopleOutline from '@mui/icons-material/PeopleOutlined';
 import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined';
 import PersonOutline from '@mui/icons-material/PersonOutlined';
 import { useModules, useRecords } from '../api/records';
+import { useActivityFeed, useTeamReport } from '../api/reports';
+import type { FeedItem } from '../api/types';
+import { timeAgo } from '../components/NotificationBell';
+import { UserAvatar } from '../components/UserAvatar';
+import { formatMoney, formatMoneyMap } from '../utils/money';
+import { presetRange } from './reports/ranges';
 import type { ModuleDef } from '../api/types';
 import { useAuth } from '../auth/AuthContext';
 import { PageHeader } from '../components/PageHeader';
@@ -83,13 +89,7 @@ function Pipeline() {
     return { stage, count: items.length, totals: [...totals.entries()] };
   });
   const max = Math.max(1, ...byStage.map((s) => s.count));
-  const money = (currency: string, n: number) => {
-    try {
-      return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 0 }).format(n);
-    } catch {
-      return `${currency} ${n}`;
-    }
-  };
+  const money = formatMoney;
   return (
     <Card variant="outlined">
       <CardHeader
@@ -117,6 +117,85 @@ function Pipeline() {
   );
 }
 
+/** This month's figures for the user's reports (managers only: hidden when nobody reports to the user). */
+function TeamSnapshot() {
+  const report = useTeamReport({ ...presetRange('this_month'), scope: 'team' });
+  const members = report.data?.members ?? [];
+  if (report.isSuccess && members.length < 2) return null;
+  return (
+    <Card variant="outlined">
+      <CardHeader
+        title="My team this month"
+        subheader={report.data ? `${members.length - 1} report${members.length === 2 ? '' : 's'}` : undefined}
+        action={<Chip component={Link} to="/reports" clickable size="small" label="Reports" />}
+        slotProps={{ title: { variant: 'subtitle1', sx: { fontWeight: 600 } } }}
+      />
+      <Divider />
+      {report.isLoading && <LinearProgress />}
+      <Box sx={{ overflowX: 'auto' }}>
+        <Table size="small" aria-label="Team this month">
+          <TableHead>
+            <TableRow>
+              <TableCell>User</TableCell>
+              <TableCell align="right">Won</TableCell>
+              <TableCell align="right">Pipeline</TableCell>
+              <TableCell align="right">Overdue</TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {members.slice(0, 8).map((m) => (
+              <TableRow key={m.user.id}>
+                <TableCell sx={{ pl: 2 + Math.min(m.depth, 4) * 2 }}>{m.user.firstName} {m.user.lastName}</TableCell>
+                <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{formatMoneyMap(m.opportunities?.wonAmount)}</TableCell>
+                <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>{formatMoneyMap(m.opportunities?.openAmount)}</TableCell>
+                <TableCell align="right" sx={{ color: m.tasks?.overdue ? 'error.main' : undefined }}>{m.tasks?.overdue ?? '—'}</TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </Box>
+    </Card>
+  );
+}
+
+const VERBS: Record<FeedItem['action'], string> = {
+  'record.created': 'created',
+  'record.updated': 'updated',
+  'record.deleted': 'deleted',
+  'lead.converted': 'converted',
+};
+
+function RecentActivity() {
+  const feed = useActivityFeed('team', 8);
+  return (
+    <Card variant="outlined">
+      <CardHeader title="Recent activity" subheader="Changes by you and your team" slotProps={{ title: { variant: 'subtitle1', sx: { fontWeight: 600 } } }} />
+      <Divider />
+      {feed.isLoading && <LinearProgress />}
+      <List dense disablePadding>
+        {feed.data?.map((e) => {
+          const who = e.actor ? `${e.actor.firstName} ${e.actor.lastName}` : 'Someone';
+          const noun = e.action === 'lead.converted' ? 'lead' : e.module.singularName.toLowerCase();
+          const what = e.record.title ? `${VERBS[e.action]} ${noun} ${e.record.title}` : `${VERBS[e.action]} a ${noun}`;
+          const secondary = [e.changedFields.length ? e.changedFields.join(', ') : null, timeAgo(e.createdAt)].filter(Boolean).join(' · ');
+          const content = (
+            <>
+              <ListItemAvatar sx={{ minWidth: 44 }}>{e.actor ? <UserAvatar user={e.actor} size={30} /> : <ModuleIcon name={e.module.icon} />}</ListItemAvatar>
+              <ListItemText primary={`${who} ${what}`} secondary={secondary} />
+            </>
+          );
+          return e.record.exists ? (
+            <ListItemButton key={e.id} component={Link} to={`/${e.module.name}/${e.record.id}`}>{content}</ListItemButton>
+          ) : (
+            <ListItem key={e.id}>{content}</ListItem>
+          );
+        })}
+        {feed.data?.length === 0 && <Typography sx={{ p: 2 }} color="text.secondary">No recent changes.</Typography>}
+      </List>
+    </Card>
+  );
+}
+
 export function DashboardPage() {
   const { user, can } = useAuth();
   const modules = useModules();
@@ -127,17 +206,19 @@ export function DashboardPage() {
   return (
     <>
       <PageHeader title={`Welcome, ${user.firstName}`} subtitle="Here is what is happening across your records." />
-      <Stack direction="row" spacing={1} sx={{ mb: 3 }}>
+      <Stack direction="row" useFlexGap spacing={1} sx={{ mb: 3, flexWrap: 'wrap' }}>
         {user.roles.map((r) => <Chip key={r.id} label={r.displayName} color="primary" variant="outlined" />)}
       </Stack>
 
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr 1fr', md: 'repeat(3, 1fr)', xl: 'repeat(6, 1fr)' }, mb: 3 }}>
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, 1fr)', xl: 'repeat(6, 1fr)' }, mb: 3 }}>
         {modules.data?.map((m) => <ModuleCount key={m.name} module={m} />)}
       </Box>
 
       <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', lg: '1fr 1fr' }, mb: 3, alignItems: 'start' }}>
         {tasksModule && <MyTasks module={tasksModule} />}
         {hasOpportunities && <Pipeline />}
+        {can('reports:read') && <TeamSnapshot />}
+        {can('reports:read') && <RecentActivity />}
       </Box>
 
       <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>Shortcuts</Typography>

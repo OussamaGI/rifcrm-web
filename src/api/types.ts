@@ -27,6 +27,7 @@ export interface User extends UserRef {
   managerId: string | null;
   manager: UserRef | null;
   roles: RoleRef[];
+  emailNotifications: boolean;
   createdAt: string;
   updatedAt: string;
 }
@@ -207,3 +208,75 @@ export interface ConvertLeadResult {
   opportunityId: string | null;
   movedRecords: number;
 }
+
+// --- Phase 4: notifications and reports -------------------------------------
+
+export interface AppNotification {
+  id: string;
+  type: 'record.assigned' | 'record.reminder';
+  title: string;
+  body: string | null;
+  link: string | null;
+  entityType: string | null;
+  entityId: string | null;
+  readAt: string | null;
+  createdAt: string;
+  actor: { id: string; firstName: string; lastName: string; avatarUrl: string | null } | null;
+}
+
+export interface NotificationPage extends Paginated<AppNotification> {
+  unreadCount: number;
+}
+
+export type ReportScope = 'team' | 'org';
+
+/** Money per currency code. */
+export type Money = Record<string, number>;
+
+export interface ReportFigures {
+  leads: { created: number; converted: number; open: number } | null;
+  opportunities: { open: number; openAmount: Money; won: number; wonAmount: Money; lost: number; winRate: number | null } | null;
+  tasks: { completed: number; open: number; overdue: number } | null;
+  activities: { total: number; completed: number; byType: Record<string, number> } | null;
+}
+
+export interface ReportMember extends ReportFigures {
+  user: { id: string; firstName: string; lastName: string; jobTitle: string | null; avatarUrl: string | null; managerId: string | null };
+  depth: number;
+}
+
+export interface TeamReport {
+  range: { from: string; to: string };
+  scope: ReportScope;
+  members: ReportMember[];
+  totals: ReportFigures;
+}
+
+export type TrendInterval = 'day' | 'week' | 'month';
+
+export interface TrendPoint {
+  period: string;
+  leadsCreated: number | null;
+  opportunitiesWon: number | null;
+  tasksCompleted: number | null;
+  activities: number | null;
+}
+
+export interface TrendReport {
+  range: { from: string; to: string };
+  scope: ReportScope;
+  interval: TrendInterval;
+  points: TrendPoint[];
+}
+
+export interface FeedItem {
+  id: string;
+  action: 'record.created' | 'record.updated' | 'record.deleted' | 'lead.converted';
+  module: { name: string; singularName: string; icon: string };
+  /** `title` is null once the record has been deleted. */
+  record: { id: string; title: string | null; exists: boolean };
+  changedFields: string[];
+  actor: { id: string; firstName: string; lastName: string; avatarUrl: string | null } | null;
+  createdAt: string;
+}
+
