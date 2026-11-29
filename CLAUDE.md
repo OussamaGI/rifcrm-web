@@ -1,0 +1,69 @@
+# rifcrm-web: working notes
+
+React 19, TypeScript, Vite 6, MUI 9, TanStack Query 5, React Hook Form + Yup, Axios and React Router 7. The tests use Vitest 3 and Testing Library. The shared rules are in `../CLAUDE.md`, the structure and features in `README.md`, and history in `CHANGELOG.md`.
+
+## Current status
+
+- **Phases 1 to 4 are done.** This covers auth and admin pages, metadata-driven module pages, the module builder, reports, the notification bell, dashboard widgets and the mobile pass. See `CHANGELOG.md`.
+- **Tests:** 35 passing across 7 files. The build succeeds with a CSP meta tag.
+- **Next (Phase 5 candidates):**
+  - WebSocket push to replace notification polling;
+  - inline list editing, saved filters and global search.
+
+## Commands
+
+```bash
+npm run dev           # :5173, proxies /api and /uploads to :4000 (start the API first)
+npm test              # vitest run
+npx vitest run src/test/phase4.test.tsx -t "bell"
+npm run typecheck     # tsc -b
+npm run build         # tsc -b && vite build (adds the CSP meta tag)
+npx vite preview --port 4173   # serve the build; checks CSP for real
+```
+
+There is no ESLint config. `tsc -b` and the tests are the gate.
+
+## Layout
+
+```text
+src/App.tsx               routes: lazy pages wrapped in <RequirePermission permission="…">; /:module and /:module/:id last
+src/api/                  client.ts (axios, in-memory token, single-flight refresh), types.ts (mirrors API shapes), hooks per area
+src/auth/                 AuthContext (user, can(), reloadUser), guards
+src/components/           AppLayout (drawer + top bar), NotificationBell, Notifier (useNotify), ConfirmDialog, PageHeader, useFullScreenDialog
+src/crm/                  metadata-driven module pages: list, detail, form dialog, field inputs/values, import, lead conversion
+src/pages/admin/          users, roles, hierarchy, organization, audit log; modules/ = module builder
+src/pages/reports/        Reports page, trend charts, date-range presets
+src/theme.ts              MUI theme (dialog margins on phones, positioned TableContainer)
+src/test/                 *.test.ts(x); fixtures/ hold captured API responses
+```
+
+## Conventions
+
+- **Server state** lives only in TanStack Query. Query keys:
+  - `['modules']` (module definitions, cached 5 min);
+  - `['records', module, …]`;
+  - `['builder', …]`;
+  - `['roles', 'catalog']`;
+  - `['notifications', …]`;
+  - `['reports', …]`.
+
+  After a mutation, invalidate the keys whose data it changes. A record change invalidates all `['records']`.
+- **Page state that should survive a reload or be shareable** (filters, sort, tabs, report range) goes in the URL with `useSearchParams`, not `useState`.
+- **Forms** use React Hook Form with `yupResolver`. Mirror the server's rules in Yup, but the server stays the authority. Show `errorMessage(err)` from `api/client.ts` in a toast (`useNotify`) or a form alert.
+- **Permissions.** Gate UI with `useAuth().can('resource:action')`, routes with `RequirePermission`, and nav items with the `permission` field in `AppLayout`.
+- **API types.** When the API changes a response, update `src/api/types.ts` in the same phase.
+- **Mobile.**
+  - Grids use `minmax(0, 1fr)`.
+  - Wide tables sit in a `TableContainer`.
+  - Form dialogs use `fullScreen={useFullScreenDialog()}`.
+  - Check every new page at 390 px: `document.documentElement.scrollWidth` must be 390.
+- **Accessibility.** Give tables, lists, charts (`role="img"`) and toggle groups an `aria-label`. Tests query by role and name, so labels double as test hooks.
+- **Charts** are hand-written SVG (see `pages/reports/TrendCharts.tsx`): one measure per chart, the theme's primary colour, a hover tooltip per mark, and a table-view toggle. There is no chart library.
+- **Tests** mock `../api/client` (route by URL) and `../auth/AuthContext`, then render with a `QueryClient` (`retry: false`), `NotifierProvider` and `MemoryRouter`. See `ModuleBuilder.test.tsx` and `phase4.test.tsx`.
+
+## Gotchas
+
+- **MUI 9 roles.** `Switch` has role `switch`, not `checkbox`. Text that appears both in a table header and in a card needs a `selector` in `getByText`.
+- **Hidden labels.** A visually hidden (`sr-only`, absolutely positioned) label inside a scrolling table used to widen the page. `MuiTableContainer` is `position: relative` in the theme for this reason, so keep it.
+- **CSP.** The production CSP allows only same-origin scripts and connections. Styles allow `'unsafe-inline'` for Emotion. New external resources (fonts, CDNs, a separate API origin) need `CSP` in `vite.config.ts` updated.
+- **Session restore.** The app restores the session by calling `/auth/refresh`, which the API rejects when the page's origin isn't `WEB_ORIGIN`. On `vite preview` (:4173) you have to sign in again.

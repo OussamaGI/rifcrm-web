@@ -2,6 +2,8 @@
 
 RifCRM frontend: React 19, TypeScript, Vite, Material UI, TanStack Query, React Hook Form with Yup, and Axios.
 
+What each phase delivered is in `CHANGELOG.md`. Working notes for contributors and coding agents (commands, conventions, gotchas) are in `CLAUDE.md`.
+
 ## Quick start
 
 ```bash
