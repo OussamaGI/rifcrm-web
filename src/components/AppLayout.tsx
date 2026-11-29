@@ -11,7 +11,10 @@ import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOu
 import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
+import WidgetsOutlined from '@mui/icons-material/WidgetsOutlined';
+import { useModules } from '../api/records';
 import { useAuth } from '../auth/AuthContext';
+import { ModuleIcon } from '../crm/ModuleIcon';
 import { UserAvatar } from './UserAvatar';
 import { fullName } from '../utils/validation';
 
@@ -28,6 +31,7 @@ const MAIN: NavItem[] = [{ to: '/', label: 'Dashboard', icon: <DashboardOutlined
 const ADMIN: NavItem[] = [
   { to: '/users', label: 'Users', icon: <PeopleOutline />, permission: 'users:read' },
   { to: '/roles', label: 'Roles & Permissions', icon: <AdminPanelSettingsOutlined />, permission: 'roles:read' },
+  { to: '/settings/modules', label: 'Modules & Fields', icon: <WidgetsOutlined />, permission: 'modules:read' },
   { to: '/hierarchy', label: 'Reporting Hierarchy', icon: <AccountTreeOutlined />, permission: 'hierarchy:read' },
   { to: '/organization', label: 'Organization', icon: <BusinessOutlined />, permission: 'organization:update' },
   { to: '/audit-log', label: 'Audit Log', icon: <HistoryOutlined />, permission: 'audit_logs:read' },
@@ -40,6 +44,9 @@ export function AppLayout() {
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
+  const modules = useModules();
+  // The API only returns modules the user can read.
+  const moduleItems: NavItem[] = (modules.data ?? []).map((m) => ({ to: `/${m.name}`, label: m.displayName, icon: <ModuleIcon name={m.icon} /> }));
 
   const renderItems = (items: NavItem[]) =>
     items
@@ -68,6 +75,9 @@ export function AppLayout() {
       </Toolbar>
       <Divider />
       <List>{renderItems(MAIN)}</List>
+      {moduleItems.length > 0 && (
+        <List subheader={<ListSubheader sx={{ bgcolor: 'transparent' }}>Sales</ListSubheader>}>{renderItems(moduleItems)}</List>
+      )}
       {adminItems.length > 0 && (
         <List subheader={<ListSubheader sx={{ bgcolor: 'transparent' }}>Administration</ListSubheader>}>{adminItems}</List>
       )}

@@ -1,0 +1,135 @@
+/** Module builder pages against the captured standard-module metadata. */
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, Route, Routes } from 'react-router';
+import { NotifierProvider } from '../components/Notifier';
+import { ModuleBuilderPage } from '../pages/admin/modules/ModuleBuilderPage';
+import { ModulesPage } from '../pages/admin/modules/ModulesPage';
+import modules from './fixtures/modules.json';
+
+const requests: { method: string; url: string; body?: unknown }[] = [];
+const leads = { ...modules.data[0], version: 1, createdAt: '2026-11-28T00:00:00Z', updatedAt: '2026-11-28T00:00:00Z' };
+
+vi.mock('../api/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../api/client')>();
+  return {
+    ...actual,
+    api: {
+      get: async (url: string) => {
+        requests.push({ method: 'get', url });
+        if (url === '/modules') return { data: { data: modules.data.map((m, i) => ({ ...m, recordCount: i, version: 1 })) } };
+        if (url === '/modules/leads') return { data: leads };
+        return { data: { data: [] } };
+      },
+      post: async (url: string, body: unknown) => {
+        requests.push({ method: 'post', url, body });
+        return { data: body };
+      },
+      patch: async (url: string, body: unknown) => {
+        requests.push({ method: 'patch', url, body });
+        return { data: body };
+      },
+      put: async (url: string, body: unknown) => {
+        requests.push({ method: 'put', url, body });
+        return { data: leads };
+      },
+      delete: async () => ({ data: {} }),
+    },
+  };
+});
+
+const auth = vi.hoisted(() => ({ value: null as unknown }));
+vi.mock('../auth/AuthContext', () => ({ useAuth: () => auth.value }));
+auth.value = { user: { id: 'u1', firstName: 'Amina', lastName: 'Admin' }, can: () => true };
+
+function renderAt(path: string) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(
+    <QueryClientProvider client={client}>
+      <NotifierProvider>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route path="/settings/modules" element={<ModulesPage />} />
+            <Route path="/settings/modules/:name" element={<ModuleBuilderPage />} />
+          </Routes>
+        </MemoryRouter>
+      </NotifierProvider>
+    </QueryClientProvider>,
+  );
+}
+
+beforeEach(() => {
+  requests.length = 0;
+});
+
+describe('module builder', () => {
+  it('lists every module with counts', async () => {
+    renderAt('/settings/modules');
+    const table = await screen.findByRole('table', { name: 'Modules' });
+    expect(await within(table).findByRole('link', { name: 'Opportunities' })).toBeInTheDocument();
+    expect(requests[0]).toMatchObject({ url: '/modules' });
+    // Standard modules cannot be disabled.
+    expect(within(table).getByRole('switch', { name: 'Leads enabled' })).toBeDisabled();
+  });
+
+  it('shows the fields of a module grouped by section', async () => {
+    renderAt('/settings/modules/leads');
+    const table = await screen.findByRole('table', { name: 'Leads fields' });
+    expect(within(table).getByText('Lead Information')).toBeInTheDocument();
+    expect(within(table).getByText('leadSource')).toBeInTheDocument();
+    // Standard fields cannot be deleted.
+    expect(within(table).queryByRole('button', { name: /^Delete / })).not.toBeInTheDocument();
+  });
+
+  it('adds a picklist field with only the options its type accepts', async () => {
+    renderAt('/settings/modules/leads');
+    await userEvent.click(await screen.findByRole('button', { name: 'Add field' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.type(within(dialog).getByLabelText(/^Label/), 'Lead Score Band');
+    expect(within(dialog).getByLabelText(/^API name/)).toHaveValue('leadScoreBand');
+
+    await userEvent.click(within(dialog).getByRole('combobox', { name: 'Type' }));
+    await userEvent.click(await screen.findByRole('option', { name: /^Picklist/ }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add field' }));
+    expect(await within(dialog).findByText('Add at least one value')).toBeInTheDocument();
+
+    await userEvent.type(within(dialog).getByLabelText(/^Values/), 'Hot{enter}Warm{enter}Cold');
+    await userEvent.click(within(dialog).getByRole('checkbox', { name: 'Required' }));
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add field' }));
+
+    await waitFor(() => expect(requests.find((r) => r.method === 'post')).toBeTruthy());
+    expect(requests.find((r) => r.method === 'post')).toMatchObject({
+      url: '/modules/leads/fields',
+      body: { name: 'leadScoreBand', type: 'picklist', label: 'Lead Score Band', required: true, isUnique: false, defaultValue: null, options: { values: ['Hot', 'Warm', 'Cold'] } },
+    });
+  });
+
+  it('only sends presentation changes for standard fields', async () => {
+    renderAt('/settings/modules/leads');
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit Company Name' }));
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).getByRole('checkbox', { name: 'Required' })).toBeDisabled();
+    const label = within(dialog).getByLabelText(/^Label/);
+    await userEvent.clear(label);
+    await userEvent.type(label, 'Organisation');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save field' }));
+    await waitFor(() => expect(requests.find((r) => r.method === 'patch')).toBeTruthy());
+    const patch = requests.find((r) => r.method === 'patch')!;
+    expect(patch.url).toBe('/modules/leads/fields/company');
+    expect(Object.keys(patch.body as object).sort()).toEqual(['helpText', 'label', 'section', 'showInList']);
+  });
+
+  it('reorders sections in the layout designer and saves the layout', async () => {
+    renderAt('/settings/modules/leads?tab=layout');
+    const save = await screen.findByRole('button', { name: 'Save layout' });
+    expect(save).toBeDisabled();
+    const second = leads.sections[1]!.name;
+    await userEvent.click(screen.getByRole('button', { name: `Move section ${second} up` }));
+    await userEvent.click(save);
+    await waitFor(() => expect(requests.find((r) => r.method === 'put')).toBeTruthy());
+    const body = requests.find((r) => r.method === 'put')!.body as { sections: { name: string }[] };
+    expect(body.sections[0]!.name).toBe(second);
+    expect(body.sections).toHaveLength(leads.sections.length);
+  });
+});

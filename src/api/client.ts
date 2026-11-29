@@ -71,3 +71,7 @@ export function errorMessage(err: unknown, fallback = 'Something went wrong. Ple
 
 export const errorCode = (err: unknown): string | undefined =>
   axios.isAxiosError<ApiErrorBody>(err) ? err.response?.data?.error?.code : undefined;
+
+/** Field-level validation errors (`[{ path, message }]`) from an API error, if any. */
+export const errorDetails = (err: unknown): { path: string; message: string }[] =>
+  axios.isAxiosError<ApiErrorBody>(err) ? (err.response?.data?.error?.details ?? []) : [];

@@ -3,8 +3,8 @@ import { compact, effectivePermissions, expand } from '../pages/admin/permission
 import type { PermissionResource, Role } from '../api/types';
 
 const catalog: PermissionResource[] = [
-  { resource: 'users', group: 'system', actions: ['create', 'read', 'update'] },
-  { resource: 'leads', group: 'crm', actions: ['create', 'read', 'update', 'delete', 'export'] },
+  { resource: 'users', label: 'Users', group: 'system', actions: ['create', 'read', 'update'] },
+  { resource: 'leads', label: 'Leads', group: 'crm', actions: ['create', 'read', 'update', 'delete', 'export'] },
 ];
 
 const role = (id: string, permissions: string[], parentId: string | null = null) => ({ id, permissions, parentId }) as Role;

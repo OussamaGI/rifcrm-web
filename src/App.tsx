@@ -17,6 +17,10 @@ const RolesPage = lazy(() => import('./pages/admin/RolesPage').then((m) => ({ de
 const HierarchyPage = lazy(() => import('./pages/admin/HierarchyPage').then((m) => ({ default: m.HierarchyPage })));
 const OrganizationPage = lazy(() => import('./pages/admin/OrganizationPage').then((m) => ({ default: m.OrganizationPage })));
 const AuditLogPage = lazy(() => import('./pages/admin/AuditLogPage').then((m) => ({ default: m.AuditLogPage })));
+const ModulesPage = lazy(() => import('./pages/admin/modules/ModulesPage').then((m) => ({ default: m.ModulesPage })));
+const ModuleBuilderPage = lazy(() => import('./pages/admin/modules/ModuleBuilderPage').then((m) => ({ default: m.ModuleBuilderPage })));
+// CRM module pages (list, detail, forms) share one chunk.
+const ModulePage = lazy(() => import('./crm/ModulePage').then((m) => ({ default: m.ModulePage })));
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 
 export function App() {
@@ -42,6 +46,11 @@ export function App() {
           <Route path="hierarchy" element={<RequirePermission permission="hierarchy:read"><HierarchyPage /></RequirePermission>} />
           <Route path="organization" element={<RequirePermission permission="organization:update"><OrganizationPage /></RequirePermission>} />
           <Route path="audit-log" element={<RequirePermission permission="audit_logs:read"><AuditLogPage /></RequirePermission>} />
+          {/* Static admin paths above take precedence over these dynamic module routes. */}
+          <Route path="settings/modules" element={<RequirePermission permission="modules:read"><ModulesPage /></RequirePermission>} />
+          <Route path="settings/modules/:name" element={<RequirePermission permission="modules:read"><ModuleBuilderPage /></RequirePermission>} />
+          <Route path=":module" element={<ModulePage />} />
+          <Route path=":module/:id" element={<ModulePage />} />
           <Route path="*" element={<NotFoundPage />} />
         </Route>
       </Route>

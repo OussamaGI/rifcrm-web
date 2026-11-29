@@ -9,10 +9,11 @@ import type { Role } from '../../api/types';
 import { useNotify } from '../../components/Notifier';
 import { compact, effectivePermissions, expand } from './permissionMatrix';
 
-const ACTIONS = ['create', 'read', 'update', 'delete', 'export'] as const;
-const LABEL: Record<string, string> = {
-  users: 'Users', roles: 'Roles', hierarchy: 'Hierarchy', organization: 'Organization', audit_logs: 'Audit log',
-  leads: 'Leads', contacts: 'Contacts', accounts: 'Accounts', opportunities: 'Opportunities', tasks: 'Tasks', activities: 'Activities',
+const ACTIONS = ['create', 'read', 'update', 'delete', 'export', 'view_all'] as const;
+const ACTION_LABEL: Record<string, string> = { view_all: 'View all' };
+const ACTION_HELP: Record<string, string> = {
+  read: 'See own records and those of direct and indirect reports',
+  view_all: 'See every record in the organization, not just your team’s',
 };
 
 interface Props {
@@ -90,7 +91,8 @@ export function RoleEditorDialog({ open, role, roles, readOnly, onClose }: Props
   const groups = [
     { title: 'Administration', items: catalog.data?.filter((c) => c.group === 'system') ?? [] },
     { title: 'CRM modules', items: catalog.data?.filter((c) => c.group === 'crm') ?? [] },
-  ];
+    { title: 'Custom modules', items: catalog.data?.filter((c) => c.group === 'custom') ?? [] },
+  ].filter((g) => g.items.length > 0);
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="md">
@@ -117,7 +119,11 @@ export function RoleEditorDialog({ open, role, roles, readOnly, onClose }: Props
               <TableHead>
                 <TableRow>
                   <TableCell>Resource</TableCell>
-                  {ACTIONS.map((a) => <TableCell key={a} align="center" sx={{ textTransform: 'capitalize' }}>{a}</TableCell>)}
+                  {ACTIONS.map((a) => (
+                    <TableCell key={a} align="center" sx={{ textTransform: 'capitalize', whiteSpace: 'nowrap' }}>
+                      {ACTION_HELP[a] ? <Tooltip title={ACTION_HELP[a]}><span>{ACTION_LABEL[a] ?? a}</span></Tooltip> : (ACTION_LABEL[a] ?? a)}
+                    </TableCell>
+                  ))}
                   <TableCell align="center">All</TableCell>
                 </TableRow>
               </TableHead>
@@ -128,18 +134,18 @@ export function RoleEditorDialog({ open, role, roles, readOnly, onClose }: Props
                       <Typography variant="overline">{g.title}</Typography>
                     </TableCell>
                   </TableRow>,
-                  ...g.items.map(({ resource, actions }) => {
+                  ...g.items.map(({ resource, label, actions }) => {
                     const rowAll = actions.every((a) => selected.has(`${resource}:${a}`) || inherited.has(`${resource}:${a}`));
                     return (
                       <TableRow key={resource} hover>
-                        <TableCell>{LABEL[resource] ?? resource}</TableCell>
+                        <TableCell>{label}</TableCell>
                         {ACTIONS.map((a) => {
                           const perm = `${resource}:${a}`;
                           if (!actions.includes(a)) return <TableCell key={a} align="center" sx={{ color: 'text.disabled' }}>—</TableCell>;
                           const isInherited = inherited.has(perm);
                           const box = (
                             <Checkbox size="small" checked={isInherited || selected.has(perm)} disabled={readOnly || isInherited}
-                              onChange={() => toggle(perm)} slotProps={{ input: { 'aria-label': `${LABEL[resource] ?? resource} ${a}` } }} />
+                              onChange={() => toggle(perm)} slotProps={{ input: { 'aria-label': `${label} ${ACTION_LABEL[a] ?? a}` } }} />
                           );
                           return (
                             <TableCell key={a} align="center" padding="checkbox">
@@ -149,7 +155,7 @@ export function RoleEditorDialog({ open, role, roles, readOnly, onClose }: Props
                         })}
                         <TableCell align="center" padding="checkbox">
                           <Checkbox size="small" checked={rowAll} disabled={readOnly} onChange={() => toggleRow(resource, [...actions])}
-                            slotProps={{ input: { 'aria-label': `All ${LABEL[resource] ?? resource} permissions` } }} />
+                            slotProps={{ input: { 'aria-label': `All ${label} permissions` } }} />
                         </TableCell>
                       </TableRow>
                     );
@@ -158,9 +164,6 @@ export function RoleEditorDialog({ open, role, roles, readOnly, onClose }: Props
               </TableBody>
             </Table>
           </TableContainer>
-          <Typography variant="caption" color="text.secondary">
-            CRM module permissions take effect when those modules launch in the next phase.
-          </Typography>
         </Stack>
       </DialogContent>
       <DialogActions>

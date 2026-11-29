@@ -48,7 +48,8 @@ export interface Role extends RoleRef {
 
 export interface PermissionResource {
   resource: string;
-  group: 'system' | 'crm';
+  label: string;
+  group: 'system' | 'crm' | 'custom';
   actions: string[];
 }
 
@@ -90,4 +91,119 @@ export interface Paginated<T> {
 
 export interface ApiErrorBody {
   error: { code: string; message: string; details?: { path: string; message: string }[] };
+}
+
+// ---------------------------------------------------------------- CRM modules (Phase 2)
+export type FieldType =
+  | 'text' | 'textarea' | 'integer' | 'decimal' | 'currency' | 'date' | 'time' | 'datetime'
+  | 'picklist' | 'multipicklist' | 'boolean' | 'reference' | 'user' | 'email' | 'phone' | 'url';
+
+export interface FieldOptions {
+  values?: string[];
+  targetModules?: string[];
+  onDelete?: 'set_null' | 'cascade' | 'restrict';
+  precision?: number;
+  min?: number;
+  max?: number;
+  minLength?: number;
+  maxLength?: number;
+  minDate?: string;
+  maxDate?: string;
+  pattern?: string;
+  patternMessage?: string;
+}
+
+export interface FieldDef {
+  id: string;
+  name: string;
+  label: string;
+  type: FieldType;
+  isSystem: boolean;
+  required: boolean;
+  isUnique: boolean;
+  readOnly: boolean;
+  showInList: boolean;
+  section: string;
+  position: number;
+  helpText: string | null;
+  defaultValue: unknown;
+  options: FieldOptions;
+}
+
+export interface ModuleDef {
+  id: string;
+  name: string;
+  displayName: string;
+  singularName: string;
+  description: string | null;
+  icon: string;
+  isSystem: boolean;
+  isEnabled: boolean;
+  titleFields: string[];
+  position: number;
+  version: number;
+  createdAt: string;
+  updatedAt: string;
+  fields: FieldDef[];
+  sections: { name: string; fields: string[] }[];
+}
+
+/** A module as listed in the module builder (includes disabled modules). */
+export interface BuilderModule extends ModuleDef {
+  recordCount: number;
+}
+
+export interface RecordRef {
+  id: string;
+  module: string;
+  title: string | null; // null = no permission to read the target module
+  email?: string;
+}
+
+export interface RecordUser extends UserRef {
+  avatarUrl: string | null;
+}
+
+export type RecordData = Record<string, unknown>;
+
+export interface CrmRecord {
+  id: string;
+  module: string;
+  title: string;
+  data: RecordData;
+  refs: Record<string, RecordRef | null>;
+  owner: RecordUser | null;
+  createdBy: RecordUser | null;
+  updatedBy: RecordUser | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface RelatedGroup {
+  module: { name: string; displayName: string; singularName: string; icon: string };
+  field: { name: string; label: string };
+  total: number;
+  records: CrmRecord[];
+}
+
+export interface BulkResult {
+  succeeded: string[];
+  failed: { id: string; code: string; message: string }[];
+}
+
+export interface ImportResult {
+  dryRun: boolean;
+  total: number;
+  created: number;
+  failed: number;
+  errors: { row: number; errors: { path: string; message: string }[] }[];
+  columns: { mapped: { column: string; field: string }[]; ignored: string[] };
+}
+
+export interface ConvertLeadResult {
+  leadId: string;
+  accountId: string;
+  contactId: string;
+  opportunityId: string | null;
+  movedRecords: number;
 }
