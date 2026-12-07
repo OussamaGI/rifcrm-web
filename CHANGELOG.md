@@ -2,9 +2,19 @@
 
 One section per phase, newest first. Requirements are in `../AGENTS.md` and the structure in `README.md`.
 
+## Phase 7: Settings page (2026-12-07)
+
+Delivers UX-20.
+
+- **Gear button** in the top bar, next to the notification bell, opens **Settings** (`/settings`). It shows only if the user can open at least one administration page, and is highlighted while in Settings.
+- **Settings page:** cards for each administration page, grouped as *People and access* (Users, Roles & Permissions, Reporting Hierarchy), *Customization* (Modules & Fields, Automation) and *Organization* (Organization, Audit Log). Each card shows only with its permission. The list lives in `pages/settings/sections.tsx`.
+- **Side navigation** keeps the dashboard, reports and modules; the *Administration* section is gone.
+- **Routes:** every administration page is under `/settings/…` (`users`, `roles`, `hierarchy`, `organization`, `audit-log`, plus the existing `modules` and `automation`) inside `SettingsSectionLayout`, which adds a *Settings › Section* breadcrumb. It replaces the back links of the module builder and workflow editor. The old addresses redirect, keeping the query string (`components/RedirectTo.tsx`). Dashboard shortcuts and the *Roles & Permissions* link on the modules page use the new addresses.
+- **Tests:** `phase7.test.tsx` (gear, sections by permission, redirects, breadcrumbs). 52 tests across 10 files.
+
 ## Phase 6: Automation (2026-12-06)
 
-- **Automation page** (`/settings/automation`, needs `automation:read`, under *Administration*):
+- **Automation page** (`/settings/automation`, needs `automation:read`):
   - a *Workflows* tab listing each workflow's trigger and actions in words, its last run and an *Active* switch;
   - *Field updates* and *Email notifications* tabs listing the saved actions (AUT-10): what each does, the workflows that use it (as links), and delete (disabled while in use);
   - an *Email templates* tab showing which email notifications use each template (templates in use can't be deleted).

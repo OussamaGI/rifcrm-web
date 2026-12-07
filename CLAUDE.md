@@ -4,8 +4,8 @@ React 19, TypeScript, Vite 6, MUI 9, TanStack Query 5, React Hook Form + Yup, Ax
 
 ## Current status
 
-- **Phases 1 to 6 are done.** This covers auth and admin pages, metadata-driven module pages, the module builder, reports, the notification bell, dashboard widgets, the mobile pass, filter by field, list views and custom layouts (Phase 5), and the automation pages with reusable field updates and email notifications (Phase 6). See `CHANGELOG.md`.
-- **Tests:** 48 passing across 9 files. The build succeeds with a CSP meta tag.
+- **Phases 1 to 7 are done.** This covers auth and admin pages, metadata-driven module pages, the module builder, reports, the notification bell, dashboard widgets, the mobile pass, filter by field, list views and custom layouts (Phase 5), the automation pages with reusable field updates and email notifications (Phase 6), and the Settings page behind the top-bar gear (Phase 7). See `CHANGELOG.md`.
+- **Tests:** 52 passing across 10 files. The build succeeds with a CSP meta tag.
 - **Next:** pick from the backlog in `../AGENTS.md` §15 (for example inline list editing, global search, WebSocket push).
 
 ## Commands
@@ -27,8 +27,9 @@ There is no ESLint config. `tsc -b` and the tests are the gate.
 src/App.tsx               routes: lazy pages wrapped in <RequirePermission permission="…">; /:module and /:module/:id last
 src/api/                  client.ts (axios, in-memory token, single-flight refresh), types.ts (mirrors API shapes), hooks per area
 src/auth/                 AuthContext (user, can(), reloadUser), guards
-src/components/           AppLayout (drawer + top bar), NotificationBell, Notifier (useNotify), ConfirmDialog, PageHeader, useFullScreenDialog
+src/components/           AppLayout (drawer + top bar with bell and Settings gear), NotificationBell, RedirectTo, Notifier (useNotify), ConfirmDialog, PageHeader, useFullScreenDialog
 src/crm/                  metadata-driven module pages: list, detail, form dialog, field inputs/values, import, lead conversion
+src/pages/settings/       Settings page, SettingsSectionLayout (breadcrumb), sections.tsx (every admin page, grouped, with its permission)
 src/pages/admin/          users, roles, hierarchy, organization, audit log; modules/ = module builder
 src/pages/reports/        Reports page, trend charts, date-range presets
 src/pages/automation/     Automation page (workflows, saved field updates and email notifications, email templates), workflow editor, action editors
@@ -53,6 +54,7 @@ src/test/                 *.test.ts(x); fixtures/ hold captured API responses
 - **Page state that should survive a reload or be shareable** (filters, sort, tabs, report range) goes in the URL with `useSearchParams`, not `useState`.
 - **Forms** use React Hook Form with `yupResolver`. Mirror the server's rules in Yup, but the server stays the authority. Show `errorMessage(err)` from `api/client.ts` in a toast (`useNotify`) or a form alert.
 - **Permissions.** Gate UI with `useAuth().can('resource:action')`, routes with `RequirePermission`, and nav items with the `permission` field in `AppLayout`.
+- **Administration pages** live under `/settings/<section>`, not in the side navigation. A new one needs an entry in `pages/settings/sections.tsx` (label, description, icon, permission) and a route inside `SettingsSectionLayout` in `App.tsx`; the card, the gear's visibility and the breadcrumb follow from that. If you move a page, keep a redirect from its old address.
 - **API types.** When the API changes a response, update `src/api/types.ts` in the same phase.
 - **Mobile.**
   - Grids use `minmax(0, 1fr)`.

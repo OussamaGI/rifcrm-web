@@ -19,9 +19,9 @@ import { formatDate } from '../crm/fields';
 import { ModuleIcon } from '../crm/ModuleIcon';
 
 const SHORTCUTS = [
-  { to: '/users', title: 'Users', text: 'Invite teammates and manage access', icon: <PeopleOutline color="primary" />, permission: 'users:read' },
-  { to: '/roles', title: 'Roles & Permissions', text: 'Control what each role can do', icon: <AdminPanelSettingsOutlined color="primary" />, permission: 'roles:read' },
-  { to: '/hierarchy', title: 'Reporting Hierarchy', text: 'See who reports to whom', icon: <AccountTreeOutlined color="primary" />, permission: 'hierarchy:read' },
+  { to: '/settings/users', title: 'Users', text: 'Invite teammates and manage access', icon: <PeopleOutline color="primary" />, permission: 'users:read' },
+  { to: '/settings/roles', title: 'Roles & Permissions', text: 'Control what each role can do', icon: <AdminPanelSettingsOutlined color="primary" />, permission: 'roles:read' },
+  { to: '/settings/hierarchy', title: 'Reporting Hierarchy', text: 'See who reports to whom', icon: <AccountTreeOutlined color="primary" />, permission: 'hierarchy:read' },
   { to: '/profile', title: 'My Profile', text: 'Update your details and password', icon: <PersonOutline color="primary" /> },
 ];
 

@@ -6,7 +6,6 @@ import {
   Typography,
 } from '@mui/material';
 import Add from '@mui/icons-material/Add';
-import ArrowBack from '@mui/icons-material/ArrowBack';
 import ArrowDownward from '@mui/icons-material/ArrowDownward';
 import ArrowUpward from '@mui/icons-material/ArrowUpward';
 import Close from '@mui/icons-material/Close';
@@ -431,7 +430,6 @@ export function WorkflowEditorPage() {
 
   return (
     <>
-      <Button component={RouterLink} to="/settings/automation" startIcon={<ArrowBack />} sx={{ mb: 1 }}>Automation</Button>
       <PageHeader
         title={creating ? 'New workflow' : workflow.data!.name}
         subtitle={!creating && module ? describeTrigger(workflow.data!.trigger, module) : 'Run actions automatically when records change or dates arrive.'}

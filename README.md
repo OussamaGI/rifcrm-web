@@ -27,7 +27,9 @@ src/
   auth/         AuthContext (session state), route guards, <Can permission="…"> helper
   components/   layout, dialogs, avatars, password field and checklist, toasts
   pages/auth/   login, register, verify email, forgot/reset password, accept invite
-  pages/admin/  users, roles & permission matrix, reporting hierarchy, organization, audit log
+  pages/settings/ Settings page (/settings) and the list of administration sections (sections.tsx)
+  pages/admin/  users, roles & permission matrix, reporting hierarchy, organization, audit log, module builder
+  pages/automation/ workflows, saved actions, email templates
   utils/        permission matching, validation schemas
 ```
 
@@ -83,7 +85,7 @@ Module pages are generated from the metadata returned by `GET /api/v1/modules`. 
 
 ## Automation (Phase 6)
 
-*Administration → Automation* (`/settings/automation`, needs `automation:read`). The code is in `src/pages/automation/` and the hooks in `src/api/automation.ts`.
+*Settings → Automation* (`/settings/automation`, needs `automation:read`). The code is in `src/pages/automation/` and the hooks in `src/api/automation.ts`.
 
 - **Workflows tab:** each workflow's trigger and actions in plain words, its last run, and an *Active* switch.
 - **Workflow editor:**

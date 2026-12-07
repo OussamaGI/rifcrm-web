@@ -10,6 +10,7 @@ import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { AcceptInvitePage } from './pages/auth/AcceptInvitePage';
 import { DashboardPage } from './pages/DashboardPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { RedirectTo } from './components/RedirectTo';
 
 // Admin pages are split into separate chunks and loaded on demand.
 const UsersPage = lazy(() => import('./pages/admin/UsersPage').then((m) => ({ default: m.UsersPage })));
@@ -20,6 +21,8 @@ const AuditLogPage = lazy(() => import('./pages/admin/AuditLogPage').then((m) =>
 const ModulesPage = lazy(() => import('./pages/admin/modules/ModulesPage').then((m) => ({ default: m.ModulesPage })));
 const AutomationPage = lazy(() => import('./pages/automation/AutomationPage').then((m) => ({ default: m.AutomationPage })));
 const WorkflowEditorPage = lazy(() => import('./pages/automation/WorkflowEditorPage').then((m) => ({ default: m.WorkflowEditorPage })));
+const SettingsPage = lazy(() => import('./pages/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
+const SettingsSectionLayout = lazy(() => import('./pages/settings/SettingsPage').then((m) => ({ default: m.SettingsSectionLayout })));
 const ModuleBuilderPage = lazy(() => import('./pages/admin/modules/ModuleBuilderPage').then((m) => ({ default: m.ModuleBuilderPage })));
 // CRM module pages (list, detail, forms) share one chunk.
 const ModulePage = lazy(() => import('./crm/ModulePage').then((m) => ({ default: m.ModulePage })));
@@ -45,16 +48,26 @@ export function App() {
           <Route index element={<DashboardPage />} />
           <Route path="profile" element={<ProfilePage />} />
           <Route path="reports" element={<RequirePermission permission="reports:read"><ReportsPage /></RequirePermission>} />
-          <Route path="users" element={<RequirePermission permission="users:read"><UsersPage /></RequirePermission>} />
-          <Route path="roles" element={<RequirePermission permission="roles:read"><RolesPage /></RequirePermission>} />
-          <Route path="hierarchy" element={<RequirePermission permission="hierarchy:read"><HierarchyPage /></RequirePermission>} />
-          <Route path="organization" element={<RequirePermission permission="organization:update"><OrganizationPage /></RequirePermission>} />
-          <Route path="audit-log" element={<RequirePermission permission="audit_logs:read"><AuditLogPage /></RequirePermission>} />
-          {/* Static admin paths above take precedence over these dynamic module routes. */}
-          <Route path="settings/modules" element={<RequirePermission permission="modules:read"><ModulesPage /></RequirePermission>} />
-          <Route path="settings/modules/:name" element={<RequirePermission permission="modules:read"><ModuleBuilderPage /></RequirePermission>} />
-          <Route path="settings/automation" element={<RequirePermission permission="automation:read"><AutomationPage /></RequirePermission>} />
-          <Route path="settings/automation/workflows/:id" element={<RequirePermission permission="automation:read"><WorkflowEditorPage /></RequirePermission>} />
+          <Route path="settings">
+            <Route index element={<SettingsPage />} />
+            <Route element={<SettingsSectionLayout />}>
+              <Route path="users" element={<RequirePermission permission="users:read"><UsersPage /></RequirePermission>} />
+              <Route path="roles" element={<RequirePermission permission="roles:read"><RolesPage /></RequirePermission>} />
+              <Route path="hierarchy" element={<RequirePermission permission="hierarchy:read"><HierarchyPage /></RequirePermission>} />
+              <Route path="organization" element={<RequirePermission permission="organization:update"><OrganizationPage /></RequirePermission>} />
+              <Route path="audit-log" element={<RequirePermission permission="audit_logs:read"><AuditLogPage /></RequirePermission>} />
+              <Route path="modules" element={<RequirePermission permission="modules:read"><ModulesPage /></RequirePermission>} />
+              <Route path="modules/:name" element={<RequirePermission permission="modules:read"><ModuleBuilderPage /></RequirePermission>} />
+              <Route path="automation" element={<RequirePermission permission="automation:read"><AutomationPage /></RequirePermission>} />
+              <Route path="automation/workflows/:id" element={<RequirePermission permission="automation:read"><WorkflowEditorPage /></RequirePermission>} />
+            </Route>
+            <Route path="*" element={<NotFoundPage />} />
+          </Route>
+          {/* Old addresses of the administration pages (before UX-20). */}
+          {['users', 'roles', 'hierarchy', 'organization', 'audit-log'].map((p) => (
+            <Route key={p} path={p} element={<RedirectTo to={`/settings/${p}`} />} />
+          ))}
+          {/* Static paths above take precedence over these dynamic module routes. */}
           <Route path=":module" element={<ModulePage />} />
           <Route path=":module/:id" element={<ModulePage />} />
           <Route path="*" element={<NotFoundPage />} />

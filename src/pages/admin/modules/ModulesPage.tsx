@@ -87,7 +87,7 @@ export function ModulesPage() {
         </TableContainer>
       </Card>
       <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
-        New modules are visible to Admins only. Grant access to other roles in <Link component={RouterLink} to="/roles">Roles &amp; Permissions</Link>.
+        New modules are visible to Admins only. Grant access to other roles in <Link component={RouterLink} to="/settings/roles">Roles &amp; Permissions</Link>.
       </Typography>
 
       <ModuleCreateDialog open={creating} onClose={() => setCreating(false)} onCreated={(name) => navigate(`/settings/modules/${name}`)} />

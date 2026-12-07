@@ -1,25 +1,20 @@
 import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router';
+import { Link as RouterLink, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import {
   AppBar, Box, Divider, Drawer, IconButton, List, ListItemButton, ListItemIcon, ListItemText, ListSubheader, Menu, MenuItem,
   Toolbar, Tooltip, Typography, useMediaQuery, useTheme,
 } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import DashboardOutlined from '@mui/icons-material/DashboardOutlined';
-import PeopleOutline from '@mui/icons-material/PeopleOutlined';
-import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined';
-import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
-import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
-import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
-import WidgetsOutlined from '@mui/icons-material/WidgetsOutlined';
-import AutoModeOutlined from '@mui/icons-material/AutoModeOutlined';
 import InsightsOutlined from '@mui/icons-material/InsightsOutlined';
+import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 import { useModules } from '../api/records';
 import { useAuth } from '../auth/AuthContext';
 import { ModuleIcon } from '../crm/ModuleIcon';
 import { NotificationBell } from './NotificationBell';
 import { UserAvatar } from './UserAvatar';
 import { fullName } from '../utils/validation';
+import { visibleSettings } from '../pages/settings/sections';
 
 const DRAWER_WIDTH = 240;
 
@@ -34,19 +29,13 @@ const MAIN: NavItem[] = [
   { to: '/', label: 'Dashboard', icon: <DashboardOutlined /> },
   { to: '/reports', label: 'Reports', icon: <InsightsOutlined />, permission: 'reports:read' },
 ];
-const ADMIN: NavItem[] = [
-  { to: '/users', label: 'Users', icon: <PeopleOutline />, permission: 'users:read' },
-  { to: '/roles', label: 'Roles & Permissions', icon: <AdminPanelSettingsOutlined />, permission: 'roles:read' },
-  { to: '/settings/modules', label: 'Modules & Fields', icon: <WidgetsOutlined />, permission: 'modules:read' },
-  { to: '/settings/automation', label: 'Automation', icon: <AutoModeOutlined />, permission: 'automation:read' },
-  { to: '/hierarchy', label: 'Reporting Hierarchy', icon: <AccountTreeOutlined />, permission: 'hierarchy:read' },
-  { to: '/organization', label: 'Organization', icon: <BusinessOutlined />, permission: 'organization:update' },
-  { to: '/audit-log', label: 'Audit Log', icon: <HistoryOutlined />, permission: 'audit_logs:read' },
-];
 
 export function AppLayout() {
   const { user, logout, can } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const hasSettings = visibleSettings(can).length > 0;
+  const inSettings = pathname === '/settings' || pathname.startsWith('/settings/');
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -72,7 +61,6 @@ export function AppLayout() {
         </ListItemButton>
       ));
 
-  const adminItems = renderItems(ADMIN);
   const drawer = (
     <Box component="nav" aria-label="Main navigation">
       <Toolbar>
@@ -84,9 +72,6 @@ export function AppLayout() {
       <List>{renderItems(MAIN)}</List>
       {moduleItems.length > 0 && (
         <List subheader={<ListSubheader sx={{ bgcolor: 'transparent' }}>Sales</ListSubheader>}>{renderItems(moduleItems)}</List>
-      )}
-      {adminItems.length > 0 && (
-        <List subheader={<ListSubheader sx={{ bgcolor: 'transparent' }}>Administration</ListSubheader>}>{adminItems}</List>
       )}
     </Box>
   );
@@ -102,6 +87,19 @@ export function AppLayout() {
           )}
           <Box sx={{ flexGrow: 1 }} />
           <NotificationBell />
+          {hasSettings && (
+            <Tooltip title="Settings">
+              <IconButton
+                component={RouterLink}
+                to="/settings"
+                aria-label="Settings"
+                aria-current={inSettings ? 'page' : undefined}
+                color={inSettings ? 'primary' : 'default'}
+              >
+                <SettingsOutlined />
+              </IconButton>
+            </Tooltip>
+          )}
           <Tooltip title="Account">
             <IconButton aria-label="Account menu" onClick={(e) => setMenuAnchor(e.currentTarget)}>
               {user && <UserAvatar user={user} size={34} />}
