@@ -13,6 +13,7 @@ import ArrowUpward from '@mui/icons-material/ArrowUpward';
 import ArrowDownward from '@mui/icons-material/ArrowDownward';
 import DeleteOutline from '@mui/icons-material/DeleteOutlined';
 import Add from '@mui/icons-material/Add';
+import Close from '@mui/icons-material/Close';
 import { errorMessage } from '../../../api/client';
 import { useSaveLayout } from '../../../api/builder';
 import type { FieldDef, ModuleDef } from '../../../api/types';
@@ -23,8 +24,18 @@ import { TYPE_LABEL, layoutPayload, layoutProblems, moveField, newSectionId, toL
 
 const SECTION_PREFIX = 'section:';
 
+interface FieldItemProps {
+  field: FieldDef;
+  onMove: (dir: -1 | 1) => void;
+  canUp: boolean;
+  canDown: boolean;
+  disabled?: boolean;
+  /** Custom layouts: take the field out of the layout (required fields stay). */
+  onRemove?: () => void;
+}
+
 /** One draggable field chip inside a section. */
-function FieldItem({ field, onMove, canUp, canDown, disabled }: { field: FieldDef; onMove: (dir: -1 | 1) => void; canUp: boolean; canDown: boolean; disabled?: boolean }) {
+function FieldItem({ field, onMove, canUp, canDown, disabled, onRemove }: FieldItemProps) {
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: field.name, disabled });
   return (
     <Paper
@@ -43,6 +54,13 @@ function FieldItem({ field, onMove, canUp, canDown, disabled }: { field: FieldDe
         <>
           <IconButton size="small" aria-label={`Move ${field.label} up`} disabled={!canUp} onClick={() => onMove(-1)}><ArrowUpward fontSize="inherit" /></IconButton>
           <IconButton size="small" aria-label={`Move ${field.label} down`} disabled={!canDown} onClick={() => onMove(1)}><ArrowDownward fontSize="inherit" /></IconButton>
+          {onRemove && (
+            <Tooltip title={field.required && !field.readOnly ? 'Required fields stay in every layout' : 'Remove from layout'}>
+              <span>
+                <IconButton size="small" aria-label={`Remove ${field.label} from layout`} disabled={field.required && !field.readOnly} onClick={onRemove}><Close fontSize="inherit" /></IconButton>
+              </span>
+            </Tooltip>
+          )}
         </>
       )}
     </Paper>
@@ -60,7 +78,7 @@ function SectionDrop({ id, children }: { id: string; children: React.ReactNode }
 }
 
 /** Read-only rendering of the form as users will see it. */
-function Preview({ module, sections }: { module: ModuleDef; sections: LayoutSection[] }) {
+export function Preview({ module, sections }: { module: ModuleDef; sections: LayoutSection[] }) {
   const { control } = useForm<Record<string, FormValue>>({ defaultValues: initialValues(module) });
   const byName = new Map(module.fields.map((f) => [f.name, f]));
   return (
@@ -81,25 +99,19 @@ function Preview({ module, sections }: { module: ModuleDef; sections: LayoutSect
   );
 }
 
-export function LayoutDesigner({ module, readOnly }: { module: ModuleDef; readOnly?: boolean }) {
-  const save = useSaveLayout(module.name);
-  const notify = useNotify();
-  const [sections, setSections] = useState<LayoutSection[]>(() => toLayout(module));
-  const [dirty, setDirty] = useState(false);
-  const [view, setView] = useState<'design' | 'preview'>('design');
+interface SectionsDesignerProps {
+  module: ModuleDef;
+  sections: LayoutSection[];
+  onChange: (sections: LayoutSection[]) => void;
+  readOnly?: boolean;
+  /** Custom layouts: fields can be taken out of the layout. */
+  removable?: boolean;
+}
+
+/** Drag-and-drop editor for sections and the order of their fields (keyboard accessible). */
+export function SectionsDesigner({ module, sections, onChange: update, readOnly, removable }: SectionsDesignerProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const byName = useMemo(() => new Map(module.fields.map((f) => [f.name, f])), [module.fields]);
-
-  // Reload when the module changes elsewhere (e.g. a field was added), unless there are unsaved edits.
-  useEffect(() => {
-    if (!dirty) setSections(toLayout(module));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [module.version]);
-
-  const update = (next: LayoutSection[]) => {
-    setSections(next);
-    setDirty(true);
-  };
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 4 } }), useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }));
   const sectionOf = (id: string) => (id.startsWith(SECTION_PREFIX) ? sections.find((s) => s.id === id.slice(SECTION_PREFIX.length)) : sections.find((s) => s.fields.includes(id)));
@@ -126,10 +138,85 @@ export function LayoutDesigner({ module, readOnly }: { module: ModuleDef; readOn
 
   const moveWithin = (sectionId: string, index: number, dir: -1 | 1) =>
     update(sections.map((s) => (s.id === sectionId ? { ...s, fields: arrayMove(s.fields, index, index + dir) } : s)));
+  const removeField = (name: string) => update(sections.map((s) => ({ ...s, fields: s.fields.filter((f) => f !== name) })));
   const moveSection = (index: number, dir: -1 | 1) => update(arrayMove(sections, index, index + dir));
   const renameSection = (id: string, name: string) => update(sections.map((s) => (s.id === id ? { ...s, name } : s)));
   const removeSection = (id: string) => update(sections.filter((s) => s.id !== id));
   const addSection = () => update([...sections, { id: newSectionId(), name: `Section ${sections.length + 1}`, fields: [] }]);
+  const activeField = activeId ? byName.get(activeId) : undefined;
+
+  return (
+    <>
+      {!readOnly && (
+        <Typography variant="body2" color="text.secondary">
+          Drag fields by their handle, or focus a handle and use Space and the arrow keys. Empty sections are removed when you save.
+        </Typography>
+      )}
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>
+        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'minmax(0, 1fr) minmax(0, 1fr)' }, alignItems: 'start' }}>
+          {sections.map((s, si) => (
+            <Card key={s.id} variant="outlined">
+              <CardContent>
+                <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
+                  <TextField size="small" label="Section name" value={s.name} onChange={(e) => renameSection(s.id, e.target.value)} disabled={readOnly} fullWidth
+                    error={!s.name.trim()} slotProps={{ htmlInput: { maxLength: 60 } }} />
+                  {!readOnly && (
+                    <>
+                      <Tooltip title="Move section up"><span><IconButton size="small" aria-label={`Move section ${s.name} up`} disabled={si === 0} onClick={() => moveSection(si, -1)}><ArrowUpward fontSize="small" /></IconButton></span></Tooltip>
+                      <Tooltip title="Move section down"><span><IconButton size="small" aria-label={`Move section ${s.name} down`} disabled={si === sections.length - 1} onClick={() => moveSection(si, 1)}><ArrowDownward fontSize="small" /></IconButton></span></Tooltip>
+                      <Tooltip title={s.fields.length ? 'Move its fields out first' : 'Remove section'}>
+                        <span><IconButton size="small" aria-label={`Remove section ${s.name}`} disabled={s.fields.length > 0} onClick={() => removeSection(s.id)}><DeleteOutline fontSize="small" /></IconButton></span>
+                      </Tooltip>
+                    </>
+                  )}
+                </Stack>
+                <SortableContext items={s.fields} strategy={verticalListSortingStrategy}>
+                  <SectionDrop id={s.id}>
+                    {s.fields.length === 0 && <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 1 }}>Drop fields here</Typography>}
+                    {s.fields.map((name, fi) => {
+                      const f = byName.get(name);
+                      return f ? (
+                        <FieldItem key={name} field={f} disabled={readOnly} canUp={fi > 0} canDown={fi < s.fields.length - 1} onMove={(dir) => moveWithin(s.id, fi, dir)}
+                          onRemove={removable ? () => removeField(name) : undefined} />
+                      ) : null;
+                    })}
+                  </SectionDrop>
+                </SortableContext>
+              </CardContent>
+            </Card>
+          ))}
+        </Box>
+        <DragOverlay>
+          {activeField && (
+            <Paper elevation={6} sx={{ px: 2, py: 1 }}>
+              <Typography variant="body2" sx={{ fontWeight: 500 }}>{activeField.label}</Typography>
+            </Paper>
+          )}
+        </DragOverlay>
+      </DndContext>
+      {!readOnly && <Box><Button startIcon={<Add />} onClick={addSection}>Add section</Button></Box>}
+    </>
+  );
+}
+
+/** The standard layout: every field of the module, stored on the fields themselves. */
+export function LayoutDesigner({ module, readOnly }: { module: ModuleDef; readOnly?: boolean }) {
+  const save = useSaveLayout(module.name);
+  const notify = useNotify();
+  const [sections, setSections] = useState<LayoutSection[]>(() => toLayout(module));
+  const [dirty, setDirty] = useState(false);
+  const [view, setView] = useState<'design' | 'preview'>('design');
+
+  // Reload when the module changes elsewhere (e.g. a field was added), unless there are unsaved edits.
+  useEffect(() => {
+    if (!dirty) setSections(toLayout(module));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [module.version]);
+
+  const update = (next: LayoutSection[]) => {
+    setSections(next);
+    setDirty(true);
+  };
 
   const problems = layoutProblems(sections);
   const onSave = async () => {
@@ -141,8 +228,6 @@ export function LayoutDesigner({ module, readOnly }: { module: ModuleDef; readOn
       notify(errorMessage(err), 'error');
     }
   };
-
-  const activeField = activeId ? byName.get(activeId) : undefined;
 
   return (
     <Stack spacing={2}>
@@ -164,55 +249,7 @@ export function LayoutDesigner({ module, readOnly }: { module: ModuleDef; readOn
       {view === 'preview' ? (
         <Card variant="outlined"><CardContent><Preview module={module} sections={sections} /></CardContent></Card>
       ) : (
-        <>
-          {!readOnly && (
-            <Typography variant="body2" color="text.secondary">
-              Drag fields by their handle, or focus a handle and use Space and the arrow keys. Empty sections are removed when you save.
-            </Typography>
-          )}
-          <DndContext sensors={sensors} collisionDetection={closestCenter} onDragStart={onDragStart} onDragOver={onDragOver} onDragEnd={onDragEnd} onDragCancel={() => setActiveId(null)}>
-            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: '1fr 1fr' }, alignItems: 'start' }}>
-              {sections.map((s, si) => (
-                <Card key={s.id} variant="outlined">
-                  <CardContent>
-                    <Stack direction="row" spacing={1} sx={{ alignItems: 'center', mb: 1.5 }}>
-                      <TextField size="small" label="Section name" value={s.name} onChange={(e) => renameSection(s.id, e.target.value)} disabled={readOnly} fullWidth
-                        error={!s.name.trim()} slotProps={{ htmlInput: { maxLength: 60 } }} />
-                      {!readOnly && (
-                        <>
-                          <Tooltip title="Move section up"><span><IconButton size="small" aria-label={`Move section ${s.name} up`} disabled={si === 0} onClick={() => moveSection(si, -1)}><ArrowUpward fontSize="small" /></IconButton></span></Tooltip>
-                          <Tooltip title="Move section down"><span><IconButton size="small" aria-label={`Move section ${s.name} down`} disabled={si === sections.length - 1} onClick={() => moveSection(si, 1)}><ArrowDownward fontSize="small" /></IconButton></span></Tooltip>
-                          <Tooltip title={s.fields.length ? 'Move its fields out first' : 'Remove section'}>
-                            <span><IconButton size="small" aria-label={`Remove section ${s.name}`} disabled={s.fields.length > 0} onClick={() => removeSection(s.id)}><DeleteOutline fontSize="small" /></IconButton></span>
-                          </Tooltip>
-                        </>
-                      )}
-                    </Stack>
-                    <SortableContext items={s.fields} strategy={verticalListSortingStrategy}>
-                      <SectionDrop id={s.id}>
-                        {s.fields.length === 0 && <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', py: 1 }}>Drop fields here</Typography>}
-                        {s.fields.map((name, fi) => {
-                          const f = byName.get(name);
-                          return f ? (
-                            <FieldItem key={name} field={f} disabled={readOnly} canUp={fi > 0} canDown={fi < s.fields.length - 1} onMove={(dir) => moveWithin(s.id, fi, dir)} />
-                          ) : null;
-                        })}
-                      </SectionDrop>
-                    </SortableContext>
-                  </CardContent>
-                </Card>
-              ))}
-            </Box>
-            <DragOverlay>
-              {activeField && (
-                <Paper elevation={6} sx={{ px: 2, py: 1 }}>
-                  <Typography variant="body2" sx={{ fontWeight: 500 }}>{activeField.label}</Typography>
-                </Paper>
-              )}
-            </DragOverlay>
-          </DndContext>
-          {!readOnly && <Box><Button startIcon={<Add />} onClick={addSection}>Add section</Button></Box>}
-        </>
+        <SectionsDesigner module={module} sections={sections} onChange={update} readOnly={readOnly} />
       )}
     </Stack>
   );

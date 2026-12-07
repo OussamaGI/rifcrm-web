@@ -10,6 +10,10 @@ import modules from './fixtures/modules.json';
 
 const requests: { method: string; url: string; body?: unknown }[] = [];
 const leads = { ...modules.data[0], version: 1, createdAt: '2026-11-28T00:00:00Z', updatedAt: '2026-11-28T00:00:00Z' };
+const LAYOUTS = [
+  { id: 'standard', name: 'Standard layout', description: null, sections: leads.sections, roleIds: [], isStandard: true, createdAt: '', updatedAt: '' },
+  { id: 'l1', name: 'Rep layout', description: 'Short form', sections: [{ name: 'Main', fields: ['lastName', 'status'] }], roleIds: [], isStandard: false, createdAt: '', updatedAt: 'v1' },
+];
 
 vi.mock('../api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../api/client')>();
@@ -20,6 +24,7 @@ vi.mock('../api/client', async (importOriginal) => {
         requests.push({ method: 'get', url });
         if (url === '/modules') return { data: { data: modules.data.map((m, i) => ({ ...m, recordCount: i, version: 1 })) } };
         if (url === '/modules/leads') return { data: leads };
+        if (url === '/modules/leads/layouts') return { data: { data: LAYOUTS } };
         return { data: { data: [] } };
       },
       post: async (url: string, body: unknown) => {
@@ -131,5 +136,27 @@ describe('module builder', () => {
     const body = requests.find((r) => r.method === 'put')!.body as { sections: { name: string }[] };
     expect(body.sections[0]!.name).toBe(second);
     expect(body.sections).toHaveLength(leads.sections.length);
+  });
+
+  it('edits a custom layout: adds fields from the palette, keeps required fields and saves', async () => {
+    const user = userEvent.setup();
+    renderAt('/settings/modules/leads?tab=layout&layout=l1');
+    expect(await screen.findByRole('textbox', { name: 'Layout name' })).toHaveValue('Rep layout');
+    expect(screen.getByRole('button', { name: 'Remove Last Name from layout' })).toBeDisabled();
+
+    const palette = screen.getByRole('list', { name: 'Available fields' });
+    expect(within(palette).queryByText('Last Name')).not.toBeInTheDocument();
+    await user.click(within(palette).getByRole('button', { name: 'Add Company Name' }));
+    await user.click(within(palette).getByRole('button', { name: 'Add Email' }));
+    await user.click(screen.getByRole('button', { name: 'Remove Email from layout' }));
+
+    await user.click(screen.getByRole('button', { name: 'Save layout' }));
+    await waitFor(() => expect(requests.find((r) => r.method === 'patch' && r.url === '/modules/leads/layouts/l1')).toBeTruthy());
+    expect(requests.find((r) => r.url === '/modules/leads/layouts/l1')!.body).toMatchObject({
+      name: 'Rep layout',
+      description: 'Short form',
+      sections: [{ name: 'Main', fields: ['lastName', 'status', 'company'] }],
+      roleIds: [],
+    });
   });
 });

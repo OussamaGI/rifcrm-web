@@ -26,14 +26,19 @@ interface Props {
 
 type Values = Record<string, FormValue>;
 
-/** Create / edit form generated from the module's field definitions and sections. */
+/** Create / edit form generated from the module's field definitions and the sections of the user's layout. */
 export function RecordFormDialog({ module, open, record, preset, presetRefs, onClose, onSaved }: Props) {
   const { user, can } = useAuth();
   const notify = useNotify();
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const save = useSaveRecord(module.name);
-  const editable = useMemo(() => module.fields.filter((f) => !f.readOnly), [module]);
+  // Only the fields of the user's layout (UX-17) are on the form. The others keep their values
+  // (and get their defaults on create, server side).
+  const editable = useMemo(() => {
+    const inLayout = new Set(module.sections.flatMap((s) => s.fields));
+    return module.fields.filter((f) => !f.readOnly && inLayout.has(f.name));
+  }, [module]);
   const schema = useMemo(() => buildSchema(editable), [editable]);
   const [owner, setOwner] = useState<RecordRef | null>(null);
 

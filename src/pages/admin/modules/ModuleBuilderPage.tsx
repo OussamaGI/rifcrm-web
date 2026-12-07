@@ -18,7 +18,7 @@ import { useNotify } from '../../../components/Notifier';
 import { ModuleIcon } from '../../../crm/ModuleIcon';
 import { FieldDialog } from './FieldDialog';
 import { IconPicker } from './IconPicker';
-import { LayoutDesigner } from './LayoutDesigner';
+import { LayoutsTab } from './LayoutsTab';
 import { TITLE_TYPES, TYPE_LABEL, describeRules } from './builder';
 
 const TABS = ['fields', 'layout', 'settings'] as const;
@@ -281,7 +281,7 @@ export function ModuleBuilderPage() {
             <Tab value="settings" label="Settings" />
           </Tabs>
           {tab === 'fields' && <FieldsTab module={module.data} editable={editable} />}
-          {tab === 'layout' && <LayoutDesigner module={module.data} readOnly={!editable} />}
+          {tab === 'layout' && <LayoutsTab module={module.data} editable={editable} />}
           {tab === 'settings' && <SettingsTab module={module.data} editable={editable} canDelete={can('modules:delete')} />}
         </>
       )}

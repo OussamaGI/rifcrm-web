@@ -4,11 +4,9 @@ React 19, TypeScript, Vite 6, MUI 9, TanStack Query 5, React Hook Form + Yup, Ax
 
 ## Current status
 
-- **Phases 1 to 4 are done.** This covers auth and admin pages, metadata-driven module pages, the module builder, reports, the notification bell, dashboard widgets and the mobile pass. See `CHANGELOG.md`.
-- **Tests:** 35 passing across 7 files. The build succeeds with a CSP meta tag.
-- **Next (Phase 5 candidates):**
-  - WebSocket push to replace notification polling;
-  - inline list editing, saved filters and global search.
+- **Phases 1 to 5 are done.** This covers auth and admin pages, metadata-driven module pages, the module builder, reports, the notification bell, dashboard widgets, the mobile pass, and (Phase 5) filter by field, list views and custom layouts. See `CHANGELOG.md`.
+- **Tests:** 41 passing across 8 files. The build succeeds with a CSP meta tag.
+- **Next:** pick from the backlog in `../AGENTS.md` §15 (for example inline list editing, global search, WebSocket push).
 
 ## Commands
 
@@ -45,7 +43,9 @@ src/test/                 *.test.ts(x); fixtures/ hold captured API responses
   - `['builder', …]`;
   - `['roles', 'catalog']`;
   - `['notifications', …]`;
-  - `['reports', …]`.
+  - `['reports', …]`;
+  - `['views', module]` (list views);
+  - `['builder', 'layouts', module]` (custom layouts).
 
   After a mutation, invalidate the keys whose data it changes. A record change invalidates all `['records']`.
 - **Page state that should survive a reload or be shareable** (filters, sort, tabs, report range) goes in the URL with `useSearchParams`, not `useState`.
@@ -58,6 +58,8 @@ src/test/                 *.test.ts(x); fixtures/ hold captured API responses
   - Form dialogs use `fullScreen={useFullScreenDialog()}`.
   - Check every new page at 390 px: `document.documentElement.scrollWidth` must be 390.
 - **Accessibility.** Give tables, lists, charts (`role="img"`) and toggle groups an `aria-label`. Tests query by role and name, so labels double as test hooks.
+- **Filters** go through `crm/filters.ts`: `filtersFromParams` / `filterParamKey` for the URL, `draftToFilter` / `filterToDraft` for editors, `describeFilter` for chips. Operators per field type live in `operatorsFor` and must match what the API's `records.query.ts` accepts.
+- **Layouts.** Forms and detail pages render `module.sections`, which already follow the user's layout. Never iterate `module.fields` to build a form: fields outside the layout would appear (or block saving if required).
 - **Charts** are hand-written SVG (see `pages/reports/TrendCharts.tsx`): one measure per chart, the theme's primary colour, a hover tooltip per mark, and a table-view toggle. There is no chart library.
 - **Tests** mock `../api/client` (route by URL) and `../auth/AuthContext`, then render with a `QueryClient` (`retry: false`), `NotifierProvider` and `MemoryRouter`. See `ModuleBuilder.test.tsx` and `phase4.test.tsx`.
 
@@ -66,4 +68,5 @@ src/test/                 *.test.ts(x); fixtures/ hold captured API responses
 - **MUI 9 roles.** `Switch` has role `switch`, not `checkbox`. Text that appears both in a table header and in a card needs a `selector` in `getByText`.
 - **Hidden labels.** A visually hidden (`sr-only`, absolutely positioned) label inside a scrolling table used to widen the page. `MuiTableContainer` is `position: relative` in the theme for this reason, so keep it.
 - **CSP.** The production CSP allows only same-origin scripts and connections. Styles allow `'unsafe-inline'` for Emotion. New external resources (fonts, CDNs, a separate API origin) need `CSP` in `vite.config.ts` updated.
-- **Session restore.** The app restores the session by calling `/auth/refresh`, which the API rejects when the page's origin isn't `WEB_ORIGIN`. On `vite preview` (:4173) you have to sign in again.
+- **Vite dependency re-optimization.** The first time the dev server sees a new `@mui/icons-material/...` import, it re-bundles dependencies and reloads the page. An open browser session can then throw "Invalid hook call". Reload the page; it isn't an app bug.
+- **Session restore. The app restores the session by calling `/auth/refresh`, which the API rejects when the page's origin isn't `WEB_ORIGIN`. On `vite preview` (:4173) you have to sign in again.

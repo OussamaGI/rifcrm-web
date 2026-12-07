@@ -146,7 +146,59 @@ export interface ModuleDef {
   createdAt: string;
   updatedAt: string;
   fields: FieldDef[];
-  sections: { name: string; fields: string[] }[];
+  /** Sections of the layout this user gets (the standard layout in the module builder). */
+  sections: LayoutSectionDef[];
+  /** The layout `sections` come from (GET /modules only). */
+  layout?: { id: string; name: string };
+}
+
+export interface LayoutSectionDef {
+  name: string;
+  fields: string[];
+}
+
+/** A module layout in the builder. The standard layout has id "standard" and holds every field. */
+export interface LayoutDef {
+  id: string;
+  name: string;
+  description: string | null;
+  sections: LayoutSectionDef[];
+  roleIds: string[];
+  isStandard: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const FILTER_OPS = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'empty'] as const;
+export type FilterOp = (typeof FILTER_OPS)[number];
+
+/** One list filter: the API's `field[op]=value` query syntax as an object. */
+export interface ViewFilter {
+  field: string;
+  op: FilterOp;
+  value: string;
+}
+
+export type ViewVisibility = 'private' | 'org' | 'roles';
+
+/** A saved list view (columns, criteria, sort and who can use it). */
+export interface ListView {
+  id: string;
+  module: string;
+  name: string;
+  description: string | null;
+  /** Field names plus "owner", "createdAt", "updatedAt". Empty = the module's default columns. */
+  columns: string[];
+  filters: ViewFilter[];
+  sort: string | null;
+  visibility: ViewVisibility;
+  roleIds: string[];
+  owner: { id: string; firstName: string; lastName: string };
+  isOwner: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  createdAt: string;
+  updatedAt: string;
 }
 
 /** A module as listed in the module builder (includes disabled modules). */

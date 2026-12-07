@@ -1,7 +1,7 @@
 /** Module builder API: custom modules, fields and layouts (requires `modules:*` permissions). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
-import type { BuilderModule, FieldDef, FieldOptions, FieldType, ModuleDef } from './types';
+import type { BuilderModule, FieldDef, FieldOptions, FieldType, LayoutDef, LayoutSectionDef, ModuleDef } from './types';
 
 export interface ModulePayload {
   name?: string; // create only
@@ -101,6 +101,40 @@ export const useSaveLayout = (moduleName: string) => {
   const invalidate = useInvalidateMetadata();
   return useMutation({
     mutationFn: async (layout: LayoutPayload) => (await api.put<ModuleDef>(`/modules/${moduleName}/layout`, layout)).data,
+    onSuccess: () => invalidate(),
+  });
+};
+
+// Custom layouts (UX-17)
+
+export interface LayoutDefPayload {
+  name?: string;
+  description?: string | null;
+  sections?: LayoutSectionDef[];
+  roleIds?: string[];
+}
+
+export const useLayouts = (moduleName: string) =>
+  useQuery({
+    queryKey: ['builder', 'layouts', moduleName],
+    queryFn: async () => (await api.get<{ data: LayoutDef[] }>(`/modules/${moduleName}/layouts`)).data.data,
+  });
+
+export const useSaveLayoutDef = (moduleName: string) => {
+  const invalidate = useInvalidateMetadata();
+  return useMutation({
+    mutationFn: async ({ id, payload }: { id?: string; payload: LayoutDefPayload }) =>
+      id
+        ? (await api.patch<LayoutDef>(`/modules/${moduleName}/layouts/${id}`, payload)).data
+        : (await api.post<LayoutDef>(`/modules/${moduleName}/layouts`, payload)).data,
+    onSuccess: () => invalidate(),
+  });
+};
+
+export const useDeleteLayoutDef = (moduleName: string) => {
+  const invalidate = useInvalidateMetadata();
+  return useMutation({
+    mutationFn: async (id: string) => (await api.delete<{ deleted: boolean }>(`/modules/${moduleName}/layouts/${id}`)).data,
     onSuccess: () => invalidate(),
   });
 };

@@ -54,7 +54,7 @@ Module pages are generated from the metadata returned by `GET /api/v1/modules`. 
 - `ModulesPage` lists modules with field and record counts, has an enable switch (custom modules only) and opens `ModuleCreateDialog`. That dialog suggests the singular and API names from the display name.
 - `ModuleBuilderPage` has three tabs, and `?tab=` keeps the current one in the URL:
   - **Fields:** fields grouped by section. `FieldDialog` creates and edits them, showing only the settings that apply to the field type, plus a default-value input matching the type. API errors appear on the matching inputs. For standard fields, only the presentation settings can be edited.
-  - **Layout:** `LayoutDesigner` drags fields within and across sections with `@dnd-kit` (pointer or keyboard: focus a handle, then Space and the arrow keys). Up and down buttons do the same without dragging. You can add, rename, reorder and remove sections. *Preview* renders the real form inputs.
+  - **Layout:** a layout picker with the standard layout and the custom layouts (Phase 5, `LayoutsTab`). `SectionsDesigner` drags fields within and across sections with `@dnd-kit` (pointer or keyboard: focus a handle, then Space and the arrow keys). Up and down buttons do the same without dragging. You can add, rename, reorder and remove sections. *Preview* renders the real form inputs.
   - **Settings:** names, icon, the fields that make up the record title, enable/disable, and delete. Delete asks you to type the module's API name to confirm.
 - Each change invalidates `['modules']` (navigation and forms), `['builder']` and the role permission catalog. The role editor lists custom modules under *Custom modules*.
 - `builder.ts` holds the pure helpers (name suggestions, options form ↔ payload, layout moves and checks) and is unit tested.
@@ -74,6 +74,12 @@ Module pages are generated from the metadata returned by `GET /api/v1/modules`. 
   - Table containers are positioned, so visually hidden labels can't overflow.
   - Form dialogs are full screen below 600 px (`useFullScreenDialog`), and smaller dialogs get 16 px margins.
   - KPI and count grids use `minmax(0, 1fr)`.
+
+## Layouts and list views (Phase 5)
+
+- **Filter by field:** *Add filter* on every list opens `FilterFields` (field → operator → a value input for the type). Filters are `field[op]=value` URL params, shown as readable chips that can be edited or removed. The logic is in `crm/filters.ts`.
+- **List views:** the *View* selector (with *New view…*), the ⋮ menu of the active view and `ViewDialog` (columns, criteria, sort, access) are in `crm/`, and the hooks in `api/views.ts`. The active view is `?view=` and the last one used per module is kept in `localStorage`. The API applies the view's criteria, so exports match the list.
+- **Custom layouts:** the *Layout* tab in the module builder (`LayoutsTab.tsx`) lists the standard layout and custom layouts. A custom layout has a name, description and assigned roles, a sections designer with removable fields, an *Add fields* palette (from all fields or another layout, plus *New field*) and a preview. Forms and detail pages render the sections of the user's layout from `GET /modules`.
 
 ## Security headers
 

@@ -1,10 +1,15 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router';
 import {
-  Alert, Box, Button, Card, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogTitle, InputAdornment, LinearProgress, MenuItem, Stack,
-  Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TableSortLabel, TextField, ToggleButton, ToggleButtonGroup,
-  Typography,
+  Alert, Box, Button, Card, Checkbox, Chip, Dialog, Divider, DialogActions, DialogContent, DialogTitle, IconButton, InputAdornment, LinearProgress, ListItemIcon, ListSubheader, Menu,
+  MenuItem, Popover, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TablePagination, TableRow, TableSortLabel, TextField, ToggleButton, ToggleButtonGroup,
+  Tooltip, Typography,
 } from '@mui/material';
+import BookmarkAddOutlined from '@mui/icons-material/BookmarkAddOutlined';
+import EditOutlined from '@mui/icons-material/EditOutlined';
+import FilterList from '@mui/icons-material/FilterList';
+import MoreVert from '@mui/icons-material/MoreVert';
+import ViewListOutlined from '@mui/icons-material/ViewListOutlined';
 import Add from '@mui/icons-material/Add';
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
@@ -13,7 +18,8 @@ import FilterAltOff from '@mui/icons-material/FilterAltOff';
 import Search from '@mui/icons-material/Search';
 import { errorMessage } from '../api/client';
 import { downloadRecordsCsv, useBulkDelete, useBulkUpdate, useRecords, type RecordQuery } from '../api/records';
-import type { BulkResult, ModuleDef, RecordRef } from '../api/types';
+import type { BulkResult, CrmRecord, ListView, ModuleDef, RecordRef, ViewFilter } from '../api/types';
+import { useDeleteView, useViews } from '../api/views';
 import { useAuth } from '../auth/AuthContext';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { useNotify } from '../components/Notifier';
@@ -21,14 +27,50 @@ import { PageHeader } from '../components/PageHeader';
 import { UserAvatar } from '../components/UserAvatar';
 import { fullName } from '../utils/validation';
 import { FieldValue } from './FieldValue';
-import { formatDate, isSortable, listColumns } from './fields';
+import { columnLabel, defaultColumns } from './columns';
+import { formatDate, isSortable } from './fields';
+import { FilterFields } from './FilterFields';
+import { describeFilter, draftToFilter, emptyDraft, filterParamKey, filtersFromParams, filterToDraft, type FilterDraft } from './filters';
 import { ImportDialog } from './ImportDialog';
 import { ModuleIcon } from './ModuleIcon';
 import { RecordFormDialog } from './RecordFormDialog';
 import { UserInput } from './UserInput';
+import { ViewDialog } from './ViewDialog';
 
-const RESERVED = new Set(['page', 'limit', 'sort', 'search', 'scope']);
-const baseKey = (key: string) => key.replace(/\[.*\]$/, '');
+/** Value of the "New view…" entry in the View selector (opens the dialog instead of selecting). */
+const NEW_VIEW = '__new__';
+
+/** The last view used per module, so the list reopens on it (UX-18). */
+const lastViewKey = (module: string) => `rifcrm:list-view:${module}`;
+const lastView = {
+  get: (module: string) => {
+    try {
+      return localStorage.getItem(lastViewKey(module)) || null;
+    } catch {
+      return null;
+    }
+  },
+  set: (module: string, id: string | null) => {
+    try {
+      localStorage.setItem(lastViewKey(module), id ?? '');
+    } catch {
+      /* storage unavailable: nothing to remember */
+    }
+  },
+};
+
+/** Header and cell of the owner / timestamp columns. */
+function SystemCell({ column, record }: { column: string; record: CrmRecord }) {
+  if (column === 'owner') {
+    return record.owner ? (
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+        <UserAvatar user={record.owner} size={24} />
+        <Typography variant="body2" noWrap>{fullName(record.owner)}</Typography>
+      </Stack>
+    ) : null;
+  }
+  return <>{formatDate(column === 'createdAt' ? record.createdAt : record.updatedAt)}</>;
+}
 
 export function RecordListPage({ module }: { module: ModuleDef }) {
   const { can } = useAuth();
@@ -40,8 +82,11 @@ export function RecordListPage({ module }: { module: ModuleDef }) {
 
   const page = Math.max(1, Number(params.get('page') ?? 1));
   const limit = Number(params.get('limit') ?? 20);
-  const sort = params.get('sort') ?? '-createdAt';
   const scope = params.get('scope') ?? 'all';
+  const viewId = params.get('view');
+  const views = useViews(module.name);
+  const activeView = views.data?.find((v) => v.id === viewId) ?? null;
+  const sort = params.get('sort') ?? activeView?.sort ?? '-createdAt';
   const [search, setSearch] = useState(params.get('search') ?? '');
 
   /** Updates URL params; any filter change returns to page 1. */
@@ -59,20 +104,77 @@ export function RecordListPage({ module }: { module: ModuleDef }) {
     return () => clearTimeout(t);
   }, [search]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const fieldFilters = useMemo(() => {
-    const out: Record<string, string> = {};
-    params.forEach((v, k) => {
-      if (!RESERVED.has(k) && (module.fields.some((f) => f.name === baseKey(k)) || ['ownerId', 'createdAt', 'updatedAt'].includes(baseKey(k)))) out[k] = v;
-    });
-    return out;
-  }, [params, module]);
+  // Reopen the last view used in this module, unless the URL already says what to show.
+  useEffect(() => {
+    const remembered = lastView.get(module.name);
+    if (remembered && [...params.keys()].length === 0) update({ view: remembered }, false);
+  }, [module.name]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    // A view that was deleted or is no longer shared with the user: fall back to all records.
+    if (viewId && views.isSuccess && !views.isFetching && !activeView) update({ view: null });
+    else if (views.isSuccess) lastView.set(module.name, viewId);
+  }, [viewId, views.isSuccess, activeView]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const query: RecordQuery = { page, limit, sort, search: params.get('search') ?? undefined, scope: scope === 'all' ? undefined : scope, ...fieldFilters };
-  const records = useRecords(module.name, query);
-  const columns = listColumns(module);
+  const urlFilters = useMemo(() => filtersFromParams(module, params), [params, module]);
+  const fieldFilters = useMemo(() => Object.fromEntries(urlFilters.map((f) => [filterParamKey(f), f.value])), [urlFilters]);
+
+  const query: RecordQuery = {
+    page,
+    limit,
+    sort: params.get('sort') ?? undefined,
+    search: params.get('search') ?? undefined,
+    scope: scope === 'all' ? undefined : scope,
+    view: activeView?.id,
+    ...fieldFilters,
+  };
+  const records = useRecords(module.name, query, !viewId || views.isSuccess);
+  const fieldNames = new Set(module.fields.map((f) => f.name));
+  const customColumns = !!activeView?.columns.length;
+  const columns = (customColumns ? activeView!.columns : defaultColumns(module)).filter((c) => fieldNames.has(c) || c in { owner: 1, createdAt: 1, updatedAt: 1 });
   const quickFilters = module.fields.filter((f) => f.type === 'picklist' && f.showInList).slice(0, 3);
-  const otherFilters = Object.entries(fieldFilters).filter(([k]) => !quickFilters.some((f) => f.name === k));
+  /** A quick-filter dropdown shows its value only when it is exactly one of its options; anything else becomes a chip. */
+  const quickValue = (name: string) => {
+    const v = params.get(name) ?? '';
+    return quickFilters.find((q) => q.name === name)?.options.values?.includes(v) ? v : '';
+  };
+  const chipFilters = urlFilters.filter((f) => !(f.op === 'eq' && quickFilters.some((q) => q.name === f.field) && quickValue(f.field)));
   const filterLabel = (location.state as { filterLabel?: string } | null)?.filterLabel;
+
+  // "Add filter" popover; `editing` is the URL key of the filter being changed.
+  const [filterAnchor, setFilterAnchor] = useState<HTMLElement | null>(null);
+  const [filterDraft, setFilterDraft] = useState<FilterDraft>(emptyDraft());
+  const [editing, setEditing] = useState<string | null>(null);
+  const openFilter = (anchor: HTMLElement, f?: ViewFilter) => {
+    setFilterAnchor(anchor);
+    setEditing(f ? filterParamKey(f) : null);
+    setFilterDraft(f ? filterToDraft(module, f) : emptyDraft());
+  };
+  const draftFilter = draftToFilter(module, filterDraft);
+  const applyFilter = () => {
+    if (!draftFilter) return;
+    update({ ...(editing ? { [editing]: null } : {}), [filterParamKey(draftFilter)]: draftFilter.value });
+    setFilterAnchor(null);
+  };
+
+  // List views
+  const [viewMenu, setViewMenu] = useState<HTMLElement | null>(null);
+  const [viewDialog, setViewDialog] = useState<{ view: ListView | null } | null>(null);
+  const [confirmDeleteView, setConfirmDeleteView] = useState(false);
+  const deleteView = useDeleteView(module.name);
+  const myViews = (views.data ?? []).filter((v) => v.isOwner);
+  const sharedViews = (views.data ?? []).filter((v) => !v.isOwner);
+  /** What "Save as new view" starts from: the columns, criteria and sort on screen. */
+  const currentState = {
+    columns,
+    filters: [...(activeView?.filters ?? []), ...urlFilters, ...(scope === 'mine' ? [{ field: 'ownerId', op: 'eq' as const, value: 'me' }] : [])],
+    sort: params.get('sort') ?? activeView?.sort ?? null,
+  };
+  const selectView = (id: string | null) =>
+    setParams(() => {
+      const next = new URLSearchParams();
+      if (id) next.set('view', id);
+      return next;
+    }, { replace: true });
 
   const [selected, setSelected] = useState<Set<string>>(new Set());
   useEffect(() => setSelected(new Set()), [module.name, params]);
@@ -107,7 +209,11 @@ export function RecordListPage({ module }: { module: ModuleDef }) {
     );
   };
 
-  const hasFilters = Object.keys(fieldFilters).length > 0 || !!params.get('search') || scope !== 'all';
+  /** Without a view's own columns, owner and last modified give way on small screens (as before views existed). */
+  const hideOnSmall = (c: string) => (customColumns ? undefined : c === 'owner' ? { xs: 'none', md: 'table-cell' } : c === 'updatedAt' ? { xs: 'none', lg: 'table-cell' } : undefined);
+
+  const hasAdHocFilters = urlFilters.length > 0 || !!params.get('search') || scope !== 'all';
+  const hasFilters = hasAdHocFilters || !!activeView?.filters.length;
 
   return (
     <>
@@ -129,6 +235,39 @@ export function RecordListPage({ module }: { module: ModuleDef }) {
 
       <Card variant="outlined">
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ p: 2, alignItems: { md: 'center' } }}>
+          <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', minWidth: { md: 240 } }}>
+            <TextField
+              select
+              size="small"
+              label="View"
+              value={activeView?.id ?? ''}
+              onChange={(e) => (e.target.value === NEW_VIEW ? setViewDialog({ view: null }) : selectView(e.target.value || null))}
+              sx={{ flex: 1, minWidth: 0 }}
+              slotProps={{ select: { displayEmpty: true, renderValue: () => activeView?.name ?? `All ${module.displayName.toLowerCase()}` }, inputLabel: { shrink: true } }}
+            >
+              <MenuItem value="">All {module.displayName.toLowerCase()}</MenuItem>
+              {myViews.length > 0 && <ListSubheader>My views</ListSubheader>}
+              {myViews.map((v) => <MenuItem key={v.id} value={v.id}>{v.name}</MenuItem>)}
+              {sharedViews.length > 0 && <ListSubheader>Shared with me</ListSubheader>}
+              {sharedViews.map((v) => (
+                <MenuItem key={v.id} value={v.id}>
+                  <Box sx={{ minWidth: 0 }}>
+                    <Typography variant="body2" noWrap>{v.name}</Typography>
+                    <Typography variant="caption" color="text.secondary">by {fullName(v.owner)}</Typography>
+                  </Box>
+                </MenuItem>
+              ))}
+              <Divider />
+              <MenuItem value={NEW_VIEW} sx={{ color: 'primary.main' }}>
+                <ListItemIcon><Add fontSize="small" color="primary" /></ListItemIcon>New view…
+              </MenuItem>
+            </TextField>
+            {activeView && (
+              <Tooltip title="View options">
+                <IconButton aria-label="View options" onClick={(e) => setViewMenu(e.currentTarget)}><MoreVert /></IconButton>
+              </Tooltip>
+            )}
+          </Stack>
           <TextField
             size="small"
             placeholder={`Search ${module.displayName.toLowerCase()}…`}
@@ -138,7 +277,7 @@ export function RecordListPage({ module }: { module: ModuleDef }) {
             slotProps={{ input: { startAdornment: <InputAdornment position="start"><Search /></InputAdornment> }, htmlInput: { 'aria-label': `Search ${module.displayName}` } }}
           />
           {quickFilters.map((f) => (
-            <TextField key={f.name} select size="small" label={f.label} value={params.get(f.name) ?? ''} onChange={(e) => update({ [f.name]: e.target.value })} sx={{ minWidth: 150 }}>
+            <TextField key={f.name} select size="small" label={f.label} value={quickValue(f.name)} onChange={(e) => update({ [f.name]: e.target.value })} sx={{ minWidth: 150 }}>
               <MenuItem value="">All</MenuItem>
               {(f.options.values ?? []).map((v) => <MenuItem key={v} value={v}>{v}</MenuItem>)}
             </TextField>
@@ -150,20 +289,57 @@ export function RecordListPage({ module }: { module: ModuleDef }) {
           </ToggleButtonGroup>
         </Stack>
 
-        {(otherFilters.length > 0 || hasFilters) && (
-          <Stack direction="row" spacing={1} useFlexGap sx={{ px: 2, pb: 2, flexWrap: 'wrap', alignItems: 'center' }}>
-            {otherFilters.map(([k, v]) => {
-              const f = module.fields.find((fd) => fd.name === baseKey(k));
-              const label = filterLabel ?? `${f?.label ?? baseKey(k)}${k.includes('[') ? ` ${k.slice(k.indexOf('['))}` : ''}: ${f?.type === 'reference' ? 'selected record' : v}`;
-              return <Chip key={k} label={label} onDelete={() => update({ [k]: null })} />;
-            })}
-            {hasFilters && (
-              <Button size="small" startIcon={<FilterAltOff />} onClick={() => { setSearch(''); setParams({}, { replace: true }); }}>
-                Clear filters
-              </Button>
-            )}
-          </Stack>
-        )}
+        <Stack direction="row" spacing={1} useFlexGap sx={{ px: 2, pb: 2, flexWrap: 'wrap', alignItems: 'center' }} aria-label="Filters" role="group">
+          <Button size="small" variant="outlined" startIcon={<FilterList />} onClick={(e) => openFilter(e.currentTarget)}>Add filter</Button>
+          {activeView?.filters.map((f, i) => (
+            <Tooltip key={`view-${i}`} title={`Criterion of the view “${activeView.name}”`}>
+              <Chip size="small" variant="outlined" icon={<ViewListOutlined />} label={describeFilter(module, f)} />
+            </Tooltip>
+          ))}
+          {chipFilters.map((f) => {
+            const key = filterParamKey(f);
+            const label = filterLabel && chipFilters.length === 1 ? filterLabel : describeFilter(module, f);
+            return <Chip key={key} label={label} onClick={(e) => openFilter(e.currentTarget, f)} onDelete={() => update({ [key]: null })} aria-label={`Filter: ${label}. Press to edit`} />;
+          })}
+          {hasAdHocFilters && (
+            <Button size="small" startIcon={<FilterAltOff />} onClick={() => { setSearch(''); selectView(activeView?.id ?? null); }}>
+              Clear filters
+            </Button>
+          )}
+        </Stack>
+
+        <Popover
+          open={!!filterAnchor}
+          anchorEl={filterAnchor}
+          onClose={() => setFilterAnchor(null)}
+          anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}
+          slotProps={{ paper: { sx: { p: 2, width: 'min(640px, calc(100vw - 32px))' }, role: 'dialog', 'aria-label': editing ? 'Edit filter' : 'Add filter' } }}
+        >
+          <Box component="form" onSubmit={(e) => { e.preventDefault(); applyFilter(); }}>
+            <Typography variant="subtitle2" sx={{ mb: 1.5 }}>{editing ? 'Edit filter' : 'Filter by field'}</Typography>
+            <FilterFields module={module} draft={filterDraft} onChange={setFilterDraft} autoFocus />
+            <Stack direction="row" spacing={1} sx={{ justifyContent: 'flex-end', mt: 2 }}>
+              <Button onClick={() => setFilterAnchor(null)}>Cancel</Button>
+              <Button type="submit" variant="contained" disabled={!draftFilter}>Apply</Button>
+            </Stack>
+          </Box>
+        </Popover>
+
+        <Menu anchorEl={viewMenu} open={!!viewMenu} onClose={() => setViewMenu(null)}>
+          <MenuItem onClick={() => { setViewMenu(null); setViewDialog({ view: null }); }}>
+            <ListItemIcon><BookmarkAddOutlined fontSize="small" /></ListItemIcon>Save as new view…
+          </MenuItem>
+          {activeView?.canEdit && (
+            <MenuItem onClick={() => { setViewMenu(null); setViewDialog({ view: activeView }); }}>
+              <ListItemIcon><EditOutlined fontSize="small" /></ListItemIcon>Edit view…
+            </MenuItem>
+          )}
+          {activeView?.canDelete && (
+            <MenuItem onClick={() => { setViewMenu(null); setConfirmDeleteView(true); }} sx={{ color: 'error.main' }}>
+              <ListItemIcon><DeleteOutlined fontSize="small" color="error" /></ListItemIcon>Delete view
+            </MenuItem>
+          )}
+        </Menu>
 
         {selected.size > 0 && (
           <Stack direction="row" spacing={1} sx={{ px: 2, py: 1, bgcolor: 'action.selected', alignItems: 'center' }}>
@@ -190,11 +366,14 @@ export function RecordListPage({ module }: { module: ModuleDef }) {
                   </TableCell>
                 )}
                 <TableCell>{header(titleSortField, 'Name')}</TableCell>
-                {columns.map((f) => (
-                  <TableCell key={f.name} sx={{ whiteSpace: 'nowrap' }}>{header(f.name, f.label, isSortable(f))}</TableCell>
-                ))}
-                <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>Owner</TableCell>
-                <TableCell sx={{ display: { xs: 'none', lg: 'table-cell' }, whiteSpace: 'nowrap' }}>{header('updatedAt', 'Last modified')}</TableCell>
+                {columns.map((c) => {
+                  const f = module.fields.find((fd) => fd.name === c);
+                  return (
+                    <TableCell key={c} sx={{ whiteSpace: 'nowrap', display: hideOnSmall(c) }}>
+                      {f ? header(f.name, f.label, isSortable(f)) : header(c === 'owner' ? undefined : c, columnLabel(module, c))}
+                    </TableCell>
+                  );
+                })}
               </TableRow>
             </TableHead>
             <TableBody>
@@ -206,21 +385,19 @@ export function RecordListPage({ module }: { module: ModuleDef }) {
                     </TableCell>
                   )}
                   <TableCell sx={{ fontWeight: 600 }}>{r.title}</TableCell>
-                  {columns.map((f) => <TableCell key={f.name}><FieldValue field={f} record={r} dense /></TableCell>)}
-                  <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>
-                    {r.owner && (
-                      <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-                        <UserAvatar user={r.owner} size={24} />
-                        <Typography variant="body2" noWrap>{fullName(r.owner)}</Typography>
-                      </Stack>
-                    )}
-                  </TableCell>
-                  <TableCell sx={{ display: { xs: 'none', lg: 'table-cell' }, whiteSpace: 'nowrap' }}>{formatDate(r.updatedAt)}</TableCell>
+                  {columns.map((c) => {
+                    const f = module.fields.find((fd) => fd.name === c);
+                    return (
+                      <TableCell key={c} sx={{ display: hideOnSmall(c), whiteSpace: f ? undefined : 'nowrap' }}>
+                        {f ? <FieldValue field={f} record={r} dense /> : <SystemCell column={c} record={r} />}
+                      </TableCell>
+                    );
+                  })}
                 </TableRow>
               ))}
               {records.isSuccess && rows.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={columns.length + 4} align="center" sx={{ py: 6 }}>
+                  <TableCell colSpan={columns.length + 2} align="center" sx={{ py: 6 }}>
                     <ModuleIcon name={module.icon} color="disabled" sx={{ fontSize: 40 }} />
                     <Typography color="text.secondary" sx={{ mt: 1 }}>
                       {hasFilters ? `No ${module.displayName.toLowerCase()} match your filters.` : `No ${module.displayName.toLowerCase()} yet.`}
@@ -247,6 +424,29 @@ export function RecordListPage({ module }: { module: ModuleDef }) {
 
       <RecordFormDialog module={module} open={formOpen} onClose={() => setFormOpen(false)} onSaved={(r) => navigate(`/${module.name}/${r.id}`)} />
       <ImportDialog module={module} open={importOpen} onClose={() => setImportOpen(false)} />
+      <ViewDialog
+        module={module}
+        open={!!viewDialog}
+        view={viewDialog?.view}
+        initial={currentState}
+        onClose={() => setViewDialog(null)}
+        onSaved={(v) => { if (!viewDialog?.view) selectView(v.id); }}
+      />
+      <ConfirmDialog
+        open={confirmDeleteView}
+        destructive
+        loading={deleteView.isPending}
+        title={`Delete the view “${activeView?.name ?? ''}”?`}
+        message={activeView && !activeView.isOwner ? `It belongs to ${fullName(activeView.owner)} and is shared with others. Nobody will be able to use it any more.` : 'The records are not affected.'}
+        confirmLabel="Delete view"
+        onClose={() => setConfirmDeleteView(false)}
+        onConfirm={() =>
+          deleteView
+            .mutateAsync(activeView!.id)
+            .then(() => { notify('View deleted'); selectView(null); }, (e) => notify(errorMessage(e), 'error'))
+            .finally(() => setConfirmDeleteView(false))
+        }
+      />
 
       <ConfirmDialog
         open={confirmDelete}

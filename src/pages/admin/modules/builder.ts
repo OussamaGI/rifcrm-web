@@ -57,7 +57,7 @@ export const MODULE_NAME_RE = /^[a-z][a-z0-9_]{1,49}$/;
 export const FIELD_NAME_RE = /^[a-z][a-zA-Z0-9_]{0,49}$/;
 export const RESERVED_FIELD_NAMES = new Set([
   'id', 'module', 'title', 'data', 'refs', 'owner', 'ownerId', 'createdAt', 'updatedAt', 'createdBy', 'createdById',
-  'updatedBy', 'updatedById', 'page', 'limit', 'sort', 'search', 'scope', 'dryRun',
+  'updatedBy', 'updatedById', 'page', 'limit', 'sort', 'search', 'scope', 'dryRun', 'view',
 ]);
 
 /** "Project Budget (USD)" -> "project_budget_usd" (module API names). */

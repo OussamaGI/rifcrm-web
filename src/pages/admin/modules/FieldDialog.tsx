@@ -95,9 +95,11 @@ interface Props {
   open: boolean;
   defaultSection?: string;
   onClose: () => void;
+  /** Called with the saved field (e.g. to place a new field in a custom layout). */
+  onSaved?: (field: FieldDef) => void;
 }
 
-export function FieldDialog({ module, field, open, defaultSection, onClose }: Props) {
+export function FieldDialog({ module, field, open, defaultSection, onClose, onSaved }: Props) {
   const theme = useTheme();
   const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
   const creating = !field;
@@ -167,7 +169,8 @@ export function FieldDialog({ module, field, open, defaultSection, onClose }: Pr
           options: fromOptionsForm(v.type, v.options),
         };
     try {
-      await save.mutateAsync({ field: field?.name, payload });
+      const saved = await save.mutateAsync({ field: field?.name, payload });
+      onSaved?.(saved);
       notify(creating ? `Field “${payload.label}” added` : `Field “${payload.label}” saved`);
       onClose();
     } catch (err) {
