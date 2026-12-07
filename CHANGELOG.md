@@ -2,6 +2,25 @@
 
 One section per phase, newest first. Requirements are in `../AGENTS.md` and the structure in `README.md`.
 
+## Phase 6: Automation (2026-12-06)
+
+- **Automation page** (`/settings/automation`, needs `automation:read`, under *Administration*):
+  - a *Workflows* tab listing each workflow's trigger and actions in words, its last run and an *Active* switch;
+  - *Field updates* and *Email notifications* tabs listing the saved actions (AUT-10): what each does, the workflows that use it (as links), and delete (disabled while in use);
+  - an *Email templates* tab showing which email notifications use each template (templates in use can't be deleted).
+- **Workflow editor** (`/settings/automation/workflows/:id`, `new` to create):
+  - **When:** a record is created, updated (optionally only when chosen fields change) or deleted, or a date is reached (amount, unit, before or after, date field, time of day for date fields). A sentence summarizes the trigger.
+  - **Only if:** criteria with the list filter editor, without the *Me* option.
+  - **Then:** up to 10 ordered actions. *Update fields* and *Send an email* pick one of the module's saved field updates or email notifications, with a one-line summary, *New …* in the list to create one in a dialog (it is then selected), and a pencil to edit the chosen one. *Create a record* picks the module, a link back, the owner, and field mappings prefilled with the required fields.
+  - API validation errors are listed per action.
+  - Saved workflows also get **Run history** (expandable per-action outcomes, status filter, links to created records) and **Test** (a dry run on a chosen record: criteria match, field changes, the rendered email in a sandboxed frame, the record that would be created, with users and linked records by name).
+- **Saved action dialog** (`SavedActions.tsx`): name, module (fixed when opened from a workflow), description, and the field update or email settings. A field update sets a value, copies a compatible field, clears it, or sets days from today or a date; an email notification picks a template and recipients. When editing, it lists the workflows the change will affect.
+- **Run history and Test** show each saved action's name.
+- **Template editor:**
+  - name, module, subject and body with formatting hints, and *Insert merge field* at the cursor in the subject or body;
+  - a live preview rendered by the API with a real record, shown in a sandboxed iframe.
+- **Shared pieces:** `api/automation.ts`, `pages/automation/` (`helpers.ts`, `ValueInput`, `ActionEditors`, `SavedActions`), and `FilterFields` gained `allowMe`.
+
 ## Phase 5: Layouts and list views (2026-12-01)
 
 - **Filter by field (UX-19)** on every list:

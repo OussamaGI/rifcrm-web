@@ -332,3 +332,137 @@ export interface FeedItem {
   createdAt: string;
 }
 
+
+// ---------------------------------------------------------------------------
+// Automation (Phase 6)
+// ---------------------------------------------------------------------------
+
+export type RecordEvent = 'create' | 'update' | 'delete';
+
+export type WorkflowTrigger =
+  | { type: 'record'; events: RecordEvent[]; fields?: string[] }
+  | { type: 'date'; field: string; amount: number; unit: 'minutes' | 'hours' | 'days'; direction: 'before' | 'after'; time?: string };
+
+export interface FieldUpdateDef {
+  field: string;
+  mode: 'value' | 'field' | 'clear' | 'relative';
+  value?: unknown;
+  sourceField?: string;
+  base?: string;
+  days?: number;
+}
+
+export interface MappingDef {
+  field: string;
+  mode: 'value' | 'field';
+  value?: unknown;
+  sourceField?: string;
+}
+
+/** Settings of a saved field update. */
+export interface FieldUpdateConfig {
+  updates: FieldUpdateDef[];
+}
+/** Settings of a saved email notification. */
+export interface EmailConfig {
+  templateId: string;
+  recipientFields: string[];
+  toOwner: boolean;
+}
+export type SavedActionType = 'field_update' | 'email';
+
+export type CreateRecordAction = { type: 'create_record'; module: string; mappings: MappingDef[]; owner: { mode: 'record_owner' | 'user'; userId?: string }; linkField?: string | null };
+
+/** A workflow step: a saved field update or email notification (by id), or a record to create. */
+export type WorkflowAction = { type: SavedActionType; actionId: string } | CreateRecordAction;
+
+/** A reusable field update or email notification, shared by the module's workflows. */
+export type SavedAction = {
+  id: string;
+  module: string;
+  moduleName: string;
+  name: string;
+  description: string | null;
+  usedBy: { id: string; name: string }[];
+  createdAt: string;
+  updatedAt: string;
+} & ({ type: 'field_update'; config: FieldUpdateConfig } | { type: 'email'; config: EmailConfig });
+
+export type RunStatus = 'pending' | 'running' | 'done' | 'failed' | 'skipped';
+
+export interface Workflow {
+  id: string;
+  module: string;
+  moduleName: string;
+  name: string;
+  description: string | null;
+  isActive: boolean;
+  activatedAt: string | null;
+  trigger: WorkflowTrigger;
+  criteria: ViewFilter[];
+  actions: WorkflowAction[];
+  lastRun: { status: RunStatus; createdAt: string } | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ActionResult {
+  index: number;
+  type: WorkflowAction['type'];
+  /** Saved actions: their name when the run happened. */
+  name?: string;
+  status: 'done' | 'skipped' | 'failed';
+  message: string;
+  recordId?: string;
+  module?: string;
+}
+
+export interface WorkflowRun {
+  id: string;
+  workflowId: string;
+  recordId: string;
+  recordTitle: string;
+  event: RecordEvent | 'date';
+  status: RunStatus;
+  message: string | null;
+  results: ActionResult[];
+  dueAt: string;
+  startedAt: string | null;
+  finishedAt: string | null;
+  createdAt: string;
+}
+
+export interface WorkflowTestResult {
+  record: { id: string; title: string };
+  matches: boolean;
+  actions: {
+    index: number;
+    type: WorkflowAction['type'];
+    name?: string;
+    error?: string;
+    changes?: { field: string; label: string; from: unknown; to: unknown }[];
+    email?: { to: string[]; skipped: number; subject: string; text: string; html: string };
+    module?: string;
+    moduleName?: string;
+    values?: { field: string; label: string; value: unknown }[];
+  }[];
+}
+
+export interface EmailTemplate {
+  id: string;
+  module: string;
+  moduleName: string;
+  name: string;
+  subject: string;
+  body: string;
+  usedBy: { id: string; name: string }[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface TemplatePreview {
+  record: { id: string; title: string } | null;
+  subject: string;
+  text: string;
+  html: string;
+}

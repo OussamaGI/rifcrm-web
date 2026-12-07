@@ -81,6 +81,17 @@ Module pages are generated from the metadata returned by `GET /api/v1/modules`. 
 - **List views:** the *View* selector (with *New view…*), the ⋮ menu of the active view and `ViewDialog` (columns, criteria, sort, access) are in `crm/`, and the hooks in `api/views.ts`. The active view is `?view=` and the last one used per module is kept in `localStorage`. The API applies the view's criteria, so exports match the list.
 - **Custom layouts:** the *Layout* tab in the module builder (`LayoutsTab.tsx`) lists the standard layout and custom layouts. A custom layout has a name, description and assigned roles, a sections designer with removable fields, an *Add fields* palette (from all fields or another layout, plus *New field*) and a preview. Forms and detail pages render the sections of the user's layout from `GET /modules`.
 
+## Automation (Phase 6)
+
+*Administration → Automation* (`/settings/automation`, needs `automation:read`). The code is in `src/pages/automation/` and the hooks in `src/api/automation.ts`.
+
+- **Workflows tab:** each workflow's trigger and actions in plain words, its last run, and an *Active* switch.
+- **Workflow editor:**
+  - **When**, **Only if** and **Then** sections. Criteria reuse `FilterFields`, without *Me*. Field update and email steps pick a saved action with `SavedActionPicker` (which can also create or edit one); record creation uses `CreateRecordEditor`. Fixed values use `ValueInput` (one input per field type).
+  - Saved workflows add *Run history* and *Test* (a dry run through the API).
+- **Field updates and Email notifications tabs** (`SavedActions.tsx`): reusable actions shared by a module's workflows, edited in `SavedActionDialog` with the editors from `ActionEditors.tsx`.
+- **Email templates tab:** a template dialog with merge-field insertion and a live API-rendered preview in a sandboxed iframe.
+
 ## Security headers
 
 Production builds (`npm run build`) add a Content-Security-Policy meta tag (see `CSP` in `vite.config.ts`):

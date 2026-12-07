@@ -18,6 +18,8 @@ const HierarchyPage = lazy(() => import('./pages/admin/HierarchyPage').then((m) 
 const OrganizationPage = lazy(() => import('./pages/admin/OrganizationPage').then((m) => ({ default: m.OrganizationPage })));
 const AuditLogPage = lazy(() => import('./pages/admin/AuditLogPage').then((m) => ({ default: m.AuditLogPage })));
 const ModulesPage = lazy(() => import('./pages/admin/modules/ModulesPage').then((m) => ({ default: m.ModulesPage })));
+const AutomationPage = lazy(() => import('./pages/automation/AutomationPage').then((m) => ({ default: m.AutomationPage })));
+const WorkflowEditorPage = lazy(() => import('./pages/automation/WorkflowEditorPage').then((m) => ({ default: m.WorkflowEditorPage })));
 const ModuleBuilderPage = lazy(() => import('./pages/admin/modules/ModuleBuilderPage').then((m) => ({ default: m.ModuleBuilderPage })));
 // CRM module pages (list, detail, forms) share one chunk.
 const ModulePage = lazy(() => import('./crm/ModulePage').then((m) => ({ default: m.ModulePage })));
@@ -51,6 +53,8 @@ export function App() {
           {/* Static admin paths above take precedence over these dynamic module routes. */}
           <Route path="settings/modules" element={<RequirePermission permission="modules:read"><ModulesPage /></RequirePermission>} />
           <Route path="settings/modules/:name" element={<RequirePermission permission="modules:read"><ModuleBuilderPage /></RequirePermission>} />
+          <Route path="settings/automation" element={<RequirePermission permission="automation:read"><AutomationPage /></RequirePermission>} />
+          <Route path="settings/automation/workflows/:id" element={<RequirePermission permission="automation:read"><WorkflowEditorPage /></RequirePermission>} />
           <Route path=":module" element={<ModulePage />} />
           <Route path=":module/:id" element={<ModulePage />} />
           <Route path="*" element={<NotFoundPage />} />

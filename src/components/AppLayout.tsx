@@ -12,6 +12,7 @@ import AccountTreeOutlined from '@mui/icons-material/AccountTreeOutlined';
 import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import WidgetsOutlined from '@mui/icons-material/WidgetsOutlined';
+import AutoModeOutlined from '@mui/icons-material/AutoModeOutlined';
 import InsightsOutlined from '@mui/icons-material/InsightsOutlined';
 import { useModules } from '../api/records';
 import { useAuth } from '../auth/AuthContext';
@@ -37,6 +38,7 @@ const ADMIN: NavItem[] = [
   { to: '/users', label: 'Users', icon: <PeopleOutline />, permission: 'users:read' },
   { to: '/roles', label: 'Roles & Permissions', icon: <AdminPanelSettingsOutlined />, permission: 'roles:read' },
   { to: '/settings/modules', label: 'Modules & Fields', icon: <WidgetsOutlined />, permission: 'modules:read' },
+  { to: '/settings/automation', label: 'Automation', icon: <AutoModeOutlined />, permission: 'automation:read' },
   { to: '/hierarchy', label: 'Reporting Hierarchy', icon: <AccountTreeOutlined />, permission: 'hierarchy:read' },
   { to: '/organization', label: 'Organization', icon: <BusinessOutlined />, permission: 'organization:update' },
   { to: '/audit-log', label: 'Audit Log', icon: <HistoryOutlined />, permission: 'audit_logs:read' },

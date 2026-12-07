@@ -12,14 +12,16 @@ interface Props {
   /** Prefix for the inputs' accessible names when several rows are shown ("Criterion 2"). */
   name?: string;
   autoFocus?: boolean;
+  /** Offer "Me" for user values (list filters and views). Off for workflows, which have no "me". */
+  allowMe?: boolean;
 }
 
 const ME: RecordRef = { id: 'me', module: 'users', title: 'Me (whoever uses the list)' };
 
 /** Users picker with a "Me" option, so shared views can mean "my records". */
-function UserValue({ value, label, onChange, ariaLabel }: { value: string; label?: string; onChange: (id: string, label: string) => void; ariaLabel: string }) {
+function UserValue({ value, label, onChange, ariaLabel, allowMe }: { value: string; label?: string; onChange: (id: string, label: string) => void; ariaLabel: string; allowMe: boolean }) {
   const people = useUserOptions();
-  const options: RecordRef[] = [ME, ...(people.data ?? []).map((u) => ({ id: u.id, module: 'users', title: fullName(u), email: u.email }))];
+  const options: RecordRef[] = [...(allowMe ? [ME] : []), ...(people.data ?? []).map((u) => ({ id: u.id, module: 'users', title: fullName(u), email: u.email }))];
   const current = value ? (options.find((o) => o.id === value) ?? { id: value, module: 'users', title: label ?? 'Selected user' }) : null;
   return (
     <Autocomplete
@@ -39,7 +41,7 @@ function UserValue({ value, label, onChange, ariaLabel }: { value: string; label
  * The three inputs of one filter: field, operator and a value input that
  * suits the field's type. Used by "Add filter" and the list view dialog.
  */
-export function FilterFields({ module, draft, onChange, name = 'Filter', autoFocus }: Props) {
+export function FilterFields({ module, draft, onChange, name = 'Filter', autoFocus, allowMe = true }: Props) {
   const targets = filterTargets(module);
   const target = targets.find((t) => t.name === draft.field);
   const op = target?.operators.find((o) => o.op === draft.op);
@@ -104,7 +106,7 @@ export function FilterFields({ module, draft, onChange, name = 'Filter', autoFoc
       break;
     }
     case 'user':
-      valueInput = <UserValue value={draft.value} label={draft.label} ariaLabel={valueLabel} onChange={(id, label) => set({ value: id, label })} />;
+      valueInput = <UserValue value={draft.value} label={draft.label} ariaLabel={valueLabel} allowMe={allowMe} onChange={(id, label) => set({ value: id, label })} />;
       break;
     case 'reference':
       valueInput = (
