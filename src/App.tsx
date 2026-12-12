@@ -26,6 +26,9 @@ const SettingsSectionLayout = lazy(() => import('./pages/settings/SettingsPage')
 const ModuleBuilderPage = lazy(() => import('./pages/admin/modules/ModuleBuilderPage').then((m) => ({ default: m.ModuleBuilderPage })));
 // CRM module pages (list, detail, forms) share one chunk.
 const ModulePage = lazy(() => import('./crm/ModulePage').then((m) => ({ default: m.ModulePage })));
+const ReportsHomePage = lazy(() => import('./pages/reports/ReportsHomePage').then((m) => ({ default: m.ReportsHomePage })));
+const ReportBuilderPage = lazy(() => import('./pages/reports/custom/ReportBuilderPage').then((m) => ({ default: m.ReportBuilderPage })));
+const ReportViewPage = lazy(() => import('./pages/reports/custom/ReportViewPage').then((m) => ({ default: m.ReportViewPage })));
 const ReportsPage = lazy(() => import('./pages/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })));
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 
@@ -47,7 +50,13 @@ export function App() {
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="profile" element={<ProfilePage />} />
-          <Route path="reports" element={<RequirePermission permission="reports:read"><ReportsPage /></RequirePermission>} />
+          <Route path="reports">
+            <Route index element={<RequirePermission permission="reports:read"><ReportsHomePage /></RequirePermission>} />
+            <Route path="team" element={<RequirePermission permission="reports:read"><ReportsPage /></RequirePermission>} />
+            <Route path="new" element={<RequirePermission permission="reports:create"><ReportBuilderPage /></RequirePermission>} />
+            <Route path=":id" element={<RequirePermission permission="reports:read"><ReportViewPage /></RequirePermission>} />
+            <Route path=":id/edit" element={<RequirePermission permission="reports:read"><ReportBuilderPage /></RequirePermission>} />
+          </Route>
           <Route path="settings">
             <Route index element={<SettingsPage />} />
             <Route element={<SettingsSectionLayout />}>

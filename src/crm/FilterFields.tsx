@@ -2,7 +2,7 @@ import { Autocomplete, Box, Checkbox, ListItemText, ListSubheader, MenuItem, Tex
 import { useUserOptions } from '../api/hooks';
 import type { ModuleDef, RecordRef } from '../api/types';
 import { fullName } from '../utils/validation';
-import { filterTargets, type FilterDraft, type UiOp } from './filters';
+import { RELATIVE_PERIODS, filterTargets, relativeLabel, type FilterDraft, type UiOp } from './filters';
 import { ReferenceInput } from './ReferenceInput';
 
 interface Props {
@@ -34,6 +34,29 @@ function UserValue({ value, label, onChange, ariaLabel, allowMe }: { value: stri
       isOptionEqualToValue={(a, b) => a.id === b.id}
       renderInput={(params) => <TextField {...params} label={ariaLabel.startsWith('Filter') ? 'Value' : ariaLabel} />}
     />
+  );
+}
+
+const SPECIFIC = 'specific';
+
+/** A period ("This month", "Last 30 days") or a specific date or date and time. */
+function DateValue({ kind, value, ariaLabel, onChange }: { kind: 'date' | 'datetime'; value: string; ariaLabel: string; onChange: (value: string) => void }) {
+  const relative = relativeLabel(value);
+  const known = RELATIVE_PERIODS.some((p) => p.value === value);
+  const mode = relative ? value : SPECIFIC;
+  return (
+    <Box sx={{ display: 'grid', gap: 1 }}>
+      <TextField select size="small" label="When" value={mode} onChange={(e) => onChange(e.target.value === SPECIFIC ? '' : e.target.value)}
+        slotProps={{ htmlInput: { 'aria-label': `${ariaLabel} period` } }}>
+        <MenuItem value={SPECIFIC}>{kind === 'date' ? 'A specific date' : 'A specific date and time'}</MenuItem>
+        {!known && relative && <MenuItem value={value}>{relative}</MenuItem>}
+        {RELATIVE_PERIODS.map((p) => <MenuItem key={p.value} value={p.value}>{p.label}</MenuItem>)}
+      </TextField>
+      {mode === SPECIFIC && (
+        <TextField size="small" label="Value" type={kind === 'datetime' ? 'datetime-local' : 'date'} value={value} onChange={(e) => onChange(e.target.value)}
+          slotProps={{ inputLabel: { shrink: true }, htmlInput: { 'aria-label': ariaLabel } }} />
+      )}
+    </Box>
   );
 }
 
@@ -69,10 +92,12 @@ export function FilterFields({ module, draft, onChange, name = 'Filter', autoFoc
       );
       break;
     case 'date':
-    case 'time':
     case 'datetime':
+      valueInput = <DateValue kind={op.value} value={draft.value} ariaLabel={valueLabel} onChange={(value) => set({ value })} />;
+      break;
+    case 'time':
       valueInput = (
-        <TextField size="small" label="Value" type={op.value === 'datetime' ? 'datetime-local' : op.value} value={draft.value} onChange={(e) => set({ value: e.target.value })}
+        <TextField size="small" label="Value" type="time" value={draft.value} onChange={(e) => set({ value: e.target.value })}
           slotProps={{ inputLabel: { shrink: true }, htmlInput: { 'aria-label': valueLabel } }} />
       );
       break;

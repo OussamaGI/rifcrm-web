@@ -4,9 +4,9 @@ React 19, TypeScript, Vite 6, MUI 9, TanStack Query 5, React Hook Form + Yup, Ax
 
 ## Current status
 
-- **Phases 1 to 7 are done.** This covers auth and admin pages, metadata-driven module pages, the module builder, reports, the notification bell, dashboard widgets, the mobile pass, filter by field, list views and custom layouts (Phase 5), the automation pages with reusable field updates and email notifications (Phase 6), and the Settings page behind the top-bar gear (Phase 7). See `CHANGELOG.md`.
-- **Tests:** 52 passing across 10 files. The build succeeds with a CSP meta tag.
-- **Next:** pick from the backlog in `../AGENTS.md` §15 (for example inline list editing, global search, WebSocket push).
+- **Phases 1 to 7 are done.** This covers auth and admin pages, metadata-driven module pages, the module builder, reports, the notification bell, dashboard widgets, the mobile pass, filter by field, list views and custom layouts (Phase 5), the automation pages with reusable field updates and email notifications (Phase 6), the Settings page behind the top-bar gear (Phase 7), and custom reports with relative date filters (Phase 8). See `CHANGELOG.md`.
+- **Tests:** 59 passing across 11 files. The build succeeds with a CSP meta tag.
+- **Next:** Phase 9, custom dashboards (RPT-11 … RPT-14). Then the backlog in `../AGENTS.md` §15.
 
 ## Commands
 
@@ -31,7 +31,7 @@ src/components/           AppLayout (drawer + top bar with bell and Settings gea
 src/crm/                  metadata-driven module pages: list, detail, form dialog, field inputs/values, import, lead conversion
 src/pages/settings/       Settings page, SettingsSectionLayout (breadcrumb), sections.tsx (every admin page, grouped, with its permission)
 src/pages/admin/          users, roles, hierarchy, organization, audit log; modules/ = module builder
-src/pages/reports/        Reports page, trend charts, date-range presets
+src/pages/reports/        Reports home, team report (/reports/team), trend charts, date-range presets; custom/ = report builder, report view, result tables
 src/pages/automation/     Automation page (workflows, saved field updates and email notifications, email templates), workflow editor, action editors
 src/theme.ts              MUI theme (dialog margins on phones, positioned TableContainer)
 src/test/                 *.test.ts(x); fixtures/ hold captured API responses
@@ -45,7 +45,7 @@ src/test/                 *.test.ts(x); fixtures/ hold captured API responses
   - `['builder', …]`;
   - `['roles', 'catalog']`;
   - `['notifications', …]`;
-  - `['reports', …]`;
+  - `['reports', …]` (custom reports under `['reports', 'custom', …]`);
   - `['views', module]` (list views);
   - `['builder', 'layouts', module]` (custom layouts);
   - `['automation', …]` (workflows, runs, templates; any change invalidates all of it).
@@ -65,6 +65,7 @@ src/test/                 *.test.ts(x); fixtures/ hold captured API responses
 - **Filters** go through `crm/filters.ts`: `filtersFromParams` / `filterParamKey` for the URL, `draftToFilter` / `filterToDraft` for editors, `describeFilter` for chips. Operators per field type live in `operatorsFor` and must match what the API's `records.query.ts` accepts.
 - **Layouts.** Forms and detail pages render `module.sections`, which already follow the user's layout. Never iterate `module.fields` to build a form: fields outside the layout would appear (or block saving if required).
 - **Server-rendered HTML** (email previews) is shown only in an `<iframe sandbox="" srcDoc=…>`, never with `dangerouslySetInnerHTML`.
+- **Report rules** in `pages/reports/custom/helpers.ts` (related-module candidates, groupable and summable types, sums refused with a child) mirror `rifcrm-api/src/modules/reports/custom/definition.ts`. Change both together.
 - **Automation rules** in `pages/automation/helpers.ts` (`compatible`, required mappings) mirror `rifcrm-api/src/modules/automation/definitions.ts`. Change both together.
 - **Charts** are hand-written SVG (see `pages/reports/TrendCharts.tsx`): one measure per chart, the theme's primary colour, a hover tooltip per mark, and a table-view toggle. There is no chart library.
 - **Tests** mock `../api/client` (route by URL) and `../auth/AuthContext`, then render with a `QueryClient` (`retry: false`), `NotifierProvider` and `MemoryRouter`. See `ModuleBuilder.test.tsx` and `phase4.test.tsx`.

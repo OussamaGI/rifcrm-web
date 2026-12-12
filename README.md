@@ -70,6 +70,7 @@ Module pages are generated from the metadata returned by `GET /api/v1/modules`. 
   - *Export CSV* (needs `reports:export`).
   - An *Organization* scope toggle, shown only with `view_all` on leads, opportunities, tasks and activities.
   - The trend is four small single-series column charts, each with its own scale, plus a *Show as table* view. Each bar has a hover tooltip, and each chart has an accessible label.
+- **Custom reports** (Phase 8): `/reports` lists the built-in team report (`/reports/team`) and custom reports; `/reports/new`, `/reports/:id` and `/reports/:id/edit` are the builder and the report view. Code in `src/pages/reports/custom/`, hooks in `src/api/customReports.ts`.
 - **Dashboard:** with `reports:read` it adds *My team this month* (shown only when someone reports to you) and *Recent activity* (changes by you and your team).
 - **Mobile:**
   - The main area has `min-width: 0`, so wide tables scroll inside their card instead of widening the page. Every page was checked at 390 px.

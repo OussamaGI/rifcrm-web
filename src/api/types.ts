@@ -466,3 +466,96 @@ export interface TemplatePreview {
   text: string;
   html: string;
 }
+
+// ---------------------------------------------------------------------------
+// Custom reports (Phase 8)
+// ---------------------------------------------------------------------------
+
+/** "p" is the primary module; "r1".."r3" the related modules. */
+export type ReportSource = 'p' | 'r1' | 'r2' | 'r3';
+export type RelationKey = Exclude<ReportSource, 'p'>;
+export type ReportInterval = 'day' | 'week' | 'month' | 'quarter' | 'year';
+export type SummaryFn = 'sum' | 'avg' | 'min' | 'max';
+
+export interface ReportRelation {
+  key: RelationKey;
+  /** parent: a reference field of the primary module points to it; child: its reference field points to the primary module. */
+  kind: 'parent' | 'child';
+  module: string;
+  field: string;
+  /** Child only: keep primary records that have no child. */
+  includeEmpty?: boolean;
+}
+
+export interface ReportColumnRef {
+  source: ReportSource;
+  /** A field name, or "owner" / "createdAt" / "updatedAt". */
+  field: string;
+}
+
+export interface ReportDefinition {
+  module: string;
+  relations: ReportRelation[];
+  columns: ReportColumnRef[];
+  /** Criteria in list filter syntax ("ownerId" for the owner). */
+  filters: (ReportColumnRef & ViewFilter)[];
+  groupBy: (ReportColumnRef & { interval?: ReportInterval })[];
+  summaries: (ReportColumnRef & { fn: SummaryFn })[];
+  sort: (ReportColumnRef & { desc?: boolean })[];
+  showDetails: boolean;
+}
+
+export interface CustomReport {
+  id: string;
+  name: string;
+  description: string;
+  module: string;
+  modules: string[];
+  grouped: boolean;
+  visibility: ViewVisibility;
+  roleIds: string[];
+  owner: { id: string; firstName: string; lastName: string };
+  isOwner: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  createdAt: string;
+  updatedAt: string;
+  definition?: ReportDefinition;
+}
+
+export interface ReportRefValue { id: string; module: string; title: string | null }
+export type ReportCell = string | number | boolean | string[] | ReportRefValue | null;
+
+export interface ReportResultColumn {
+  key: string;
+  source: ReportSource;
+  field: string;
+  label: string;
+  type: FieldType | 'user' | 'datetime';
+  module: string;
+  options?: string[];
+}
+
+export interface ReportGroup {
+  /** 1 = first grouping only (a subtotal when there are two), 2 = both. 0 = grand total. */
+  level: number;
+  keys: ReportCell[];
+  count: number;
+  primaryCount?: number;
+  /** By "<source>.<field>:<fn>". */
+  values: Record<string, number | null>;
+}
+
+export interface ReportResult {
+  report?: CustomReport;
+  columns: ReportResultColumn[];
+  groupBy: { key: string; label: string; type: string; interval: ReportInterval | null }[];
+  summaries: { key: string; label: string; fn: SummaryFn }[];
+  child: { key: RelationKey; label: string; primaryLabel: string } | null;
+  rows: { ids: Partial<Record<ReportSource, string>>; cells: Record<string, ReportCell> }[];
+  groups: ReportGroup[];
+  totals: ReportGroup;
+  truncated: boolean;
+  meta: Paginated<unknown>['meta'];
+  generatedAt: string;
+}

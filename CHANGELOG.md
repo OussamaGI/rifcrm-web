@@ -2,6 +2,17 @@
 
 One section per phase, newest first. Requirements are in `../AGENTS.md` and the structure in `README.md`.
 
+## Phase 8: Custom reports (2026-12-07)
+
+Delivers the web side of RPT-7 to RPT-10.
+
+- **Reports home** (`/reports`): the built-in *Team performance* card and a searchable table of custom reports (modules, owner, sharing, modified), with *New report* for `reports:create`. The team report moved to `/reports/team` with a breadcrumb; old `/reports?range=…` links redirect there.
+- **Report builder** (`/reports/new`, `/reports/:id/edit`; `pages/reports/custom/`): name and required description; primary module and related modules (parents through reference fields, one child with *Include … without …*); columns grouped by module with reorder; criteria per module with the filter editor; up to two groupings (date periods) and summaries (sums and averages a child would repeat are disabled); sort; sharing; *Run* previews the result. API validation errors are listed.
+- **Report view** (`/reports/:id`): summary table with subtotals and the grand total, the records with links (first column of each module, references), pagination, *Refresh* with the time of the figures, *Edit*, *Export CSV*, *Duplicate*, *Delete*.
+- **Relative dates in the filter editor:** date and date-time values offer *A specific date* or a period (today, this week, last month, this quarter, last 30 days…), in every filter: list filters, list views, workflow criteria and reports. Chips read “Close date is this month”.
+- **Hooks** in `api/customReports.ts` (keys under `['reports', 'custom', …]`), types in `api/types.ts`.
+- **Tests:** `phase8.test.tsx`. 59 tests across 11 files.
+
 ## Phase 7: Settings page (2026-12-07)
 
 Delivers UX-20.

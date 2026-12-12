@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link as RouterLink, useSearchParams } from 'react-router';
 import {
-  Alert, Box, Button, Card, CardContent, Chip, LinearProgress, MenuItem, Stack, Table, TableBody, TableCell, TableContainer, TableFooter, TableHead,
+  Alert, Box, Breadcrumbs, Button, Card, CardContent, Chip, LinearProgress, Link, MenuItem, Stack, Table, TableBody, TableCell, TableContainer, TableFooter, TableHead,
   TableRow, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
@@ -93,8 +93,12 @@ export function ReportsPage() {
 
   return (
     <>
+      <Breadcrumbs aria-label="Breadcrumb" sx={{ mb: 1.5 }}>
+        <Link component={RouterLink} to="/reports" underline="hover" color="inherit">Reports</Link>
+        <Typography color="text.primary" aria-current="page">Team performance</Typography>
+      </Breadcrumbs>
       <PageHeader
-        title="Reports"
+        title="Team performance"
         subtitle={scope === 'team' ? 'You and everyone who reports to you, directly or indirectly.' : 'Everyone in the organization.'}
         actions={can('reports:export') ? <Button variant="outlined" startIcon={<FileDownloadOutlined />} onClick={exportCsv} loading={exporting}>Export CSV</Button> : undefined}
       />

@@ -111,6 +111,42 @@ export function filterTargets(module: ModuleDef): FilterTarget[] {
 export const targetOf = (module: ModuleDef, name: string) => filterTargets(module).find((t) => t.name === name);
 
 // ---------------------------------------------------------------------------
+// Relative periods (the API's relativePeriod): "this month", "last 30 days"…
+// ---------------------------------------------------------------------------
+
+export const RELATIVE_PERIODS: { value: string; label: string }[] = [
+  { value: 'today', label: 'Today' },
+  { value: 'yesterday', label: 'Yesterday' },
+  { value: 'tomorrow', label: 'Tomorrow' },
+  { value: 'this_week', label: 'This week' },
+  { value: 'last_week', label: 'Last week' },
+  { value: 'next_week', label: 'Next week' },
+  { value: 'this_month', label: 'This month' },
+  { value: 'last_month', label: 'Last month' },
+  { value: 'next_month', label: 'Next month' },
+  { value: 'this_quarter', label: 'This quarter' },
+  { value: 'last_quarter', label: 'Last quarter' },
+  { value: 'next_quarter', label: 'Next quarter' },
+  { value: 'this_year', label: 'This year' },
+  { value: 'last_year', label: 'Last year' },
+  { value: 'next_year', label: 'Next year' },
+  { value: 'last_7_days', label: 'Last 7 days' },
+  { value: 'last_30_days', label: 'Last 30 days' },
+  { value: 'last_90_days', label: 'Last 90 days' },
+  { value: 'next_7_days', label: 'Next 7 days' },
+  { value: 'next_30_days', label: 'Next 30 days' },
+];
+const N_DAYS_RE = /^(last|next)_(\d{1,3})_days$/;
+
+/** "This month", "Last 45 days", or null when the value is not a relative period. */
+export function relativeLabel(value: string): string | null {
+  const known = RELATIVE_PERIODS.find((p) => p.value === value);
+  if (known) return known.label;
+  const m = N_DAYS_RE.exec(value);
+  return m ? `${m[1] === 'last' ? 'Last' : 'Next'} ${m[2]} days` : null;
+}
+
+// ---------------------------------------------------------------------------
 // Drafts: what the filter editor holds while the user types
 // ---------------------------------------------------------------------------
 
@@ -129,7 +165,7 @@ export function filterToDraft(module: ModuleDef, f: ViewFilter): FilterDraft {
   const op: UiOp = f.op === 'empty' ? (f.value === 'false' ? 'notempty' : 'empty') : f.op;
   const target = targetOf(module, f.field);
   const kind = target?.operators.find((o) => o.op === op)?.value;
-  const value = kind === 'datetime' && f.value ? isoToLocalInput(f.value) : f.value;
+  const value = kind === 'datetime' && f.value && !relativeLabel(f.value) ? isoToLocalInput(f.value) : f.value;
   return { field: f.field, op, value: op === 'empty' || op === 'notempty' ? '' : value, label: valueLabels.get(f.value) };
 }
 
@@ -143,6 +179,7 @@ export function draftToFilter(module: ModuleDef, d: FilterDraft): ViewFilter | n
   if (!value) return null;
   if (op.value === 'number' && Number.isNaN(Number(value))) return null;
   if (d.label) valueLabels.set(value, d.label);
+  if (relativeLabel(value)) return { field: d.field, op: op.op, value };
   if (op.value === 'datetime') {
     const at = new Date(value);
     return Number.isNaN(at.getTime()) ? null : { field: d.field, op: op.op, value: at.toISOString() };
@@ -181,6 +218,8 @@ export function filtersFromParams(module: ModuleDef, params: URLSearchParams): V
 }
 
 function describeValue(target: FilterTarget, kind: ValueKind, value: string): string {
+  const relative = (kind === 'date' || kind === 'datetime') && relativeLabel(value);
+  if (relative) return relative.toLowerCase();
   if (kind === 'user') return value === 'me' ? 'me' : (valueLabels.get(value) ?? 'selected user');
   if (kind === 'reference') return valueLabels.get(value) ?? 'selected record';
   if (kind === 'boolean') return value === 'true' ? 'Yes' : 'No';
