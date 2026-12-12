@@ -521,6 +521,9 @@ export interface CustomReport {
   createdAt: string;
   updatedAt: string;
   definition?: ReportDefinition;
+  /** GET only: dashboards with a widget built from this report. */
+  usedBy?: { id: string; name: string }[];
+  usedByOthers?: number;
 }
 
 export interface ReportRefValue { id: string; module: string; title: string | null }
@@ -546,10 +549,12 @@ export interface ReportGroup {
   values: Record<string, number | null>;
 }
 
+export interface ReportDimension { key: string; label: string; type: string; interval: ReportInterval | null; options?: string[] }
+
 export interface ReportResult {
   report?: CustomReport;
   columns: ReportResultColumn[];
-  groupBy: { key: string; label: string; type: string; interval: ReportInterval | null }[];
+  groupBy: ReportDimension[];
   summaries: { key: string; label: string; fn: SummaryFn }[];
   child: { key: RelationKey; label: string; primaryLabel: string } | null;
   rows: { ids: Partial<Record<ReportSource, string>>; cells: Record<string, ReportCell> }[];
@@ -558,4 +563,66 @@ export interface ReportResult {
   truncated: boolean;
   meta: Paginated<unknown>['meta'];
   generatedAt: string;
+}
+
+// ---------------------------------------------------------------------------
+// Custom dashboards (Phase 9)
+// ---------------------------------------------------------------------------
+
+export const WIDGET_TYPES = ['bar', 'line', 'area', 'pie', 'donut', 'funnel', 'heatmap', 'bubble', 'pivot', 'summary', 'table'] as const;
+export type WidgetType = (typeof WIDGET_TYPES)[number];
+export type WidgetWidth = 'third' | 'half' | 'full';
+export type ComparePeriod = 'week' | 'month' | 'quarter' | 'year';
+export type WidgetMeasure = { fn: 'count' } | (ReportColumnRef & { fn: SummaryFn });
+
+export interface Widget {
+  id: string;
+  title: string;
+  type: WidgetType;
+  width: WidgetWidth;
+  /** Reads a saved report's modules and criteria… */
+  reportId?: string;
+  /** …or its own. */
+  query?: Pick<ReportDefinition, 'module' | 'relations' | 'filters'>;
+  dimensions: (ReportColumnRef & { interval?: ReportInterval })[];
+  measures: WidgetMeasure[];
+  options: { stacked?: boolean; horizontal?: boolean; compare?: ReportColumnRef & { period: ComparePeriod }; limit?: number };
+}
+
+export interface Dashboard {
+  id: string;
+  name: string;
+  description: string | null;
+  widgetCount: number;
+  visibility: ViewVisibility;
+  roleIds: string[];
+  owner: { id: string; firstName: string; lastName: string };
+  isOwner: boolean;
+  canEdit: boolean;
+  canDelete: boolean;
+  createdAt: string;
+  updatedAt: string;
+  widgets?: Widget[];
+}
+
+export interface WidgetData {
+  type: WidgetType;
+  reportId: string | null;
+  reportName: string | null;
+  generatedAt: string;
+  dimensions?: ReportDimension[];
+  measures?: { key: string; label: string; fn: SummaryFn | 'count' }[];
+  groups?: ReportGroup[];
+  totals?: ReportGroup;
+  truncated?: boolean;
+  comparison?: { period: ComparePeriod; current: number | null; previous: number | null; change: number | null };
+  /** Table widgets. */
+  columns?: ReportResultColumn[];
+  rows?: ReportResult['rows'];
+  total?: number;
+}
+
+export interface WidgetRecords extends ReportResult {
+  dashboard: { id: string; name: string };
+  widget: { id: string; title: string };
 }

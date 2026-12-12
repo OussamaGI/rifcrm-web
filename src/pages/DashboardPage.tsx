@@ -17,6 +17,7 @@ import { PageHeader } from '../components/PageHeader';
 import { FieldValue } from '../crm/FieldValue';
 import { formatDate } from '../crm/fields';
 import { ModuleIcon } from '../crm/ModuleIcon';
+import { DashboardSwitcher, HOME } from './dashboards/DashboardSwitcher';
 
 const SHORTCUTS = [
   { to: '/settings/users', title: 'Users', text: 'Invite teammates and manage access', icon: <PeopleOutline color="primary" />, permission: 'users:read' },
@@ -205,6 +206,7 @@ export function DashboardPage() {
   const shortcuts = SHORTCUTS.filter((s) => !s.permission || can(s.permission));
   return (
     <>
+      <DashboardSwitcher current={HOME} />
       <PageHeader title={`Welcome, ${user.firstName}`} subtitle="Here is what is happening across your records." />
       <Stack direction="row" useFlexGap spacing={1} sx={{ mb: 3, flexWrap: 'wrap' }}>
         {user.roles.map((r) => <Chip key={r.id} label={r.displayName} color="primary" variant="outlined" />)}

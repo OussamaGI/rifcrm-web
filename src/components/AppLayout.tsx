@@ -53,6 +53,7 @@ export function AppLayout() {
           component={NavLink}
           to={item.to}
           end={item.to === '/'}
+          className={item.to === '/' && pathname.startsWith('/dashboards/') ? 'active' : undefined}
           onClick={() => setMobileOpen(false)}
           sx={{ borderRadius: 2, mx: 1, '&.active': { bgcolor: 'action.selected', color: 'primary.main', '& svg': { color: 'primary.main' } } }}
         >

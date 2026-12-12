@@ -21,9 +21,10 @@ import { FilterFields } from '../../../crm/FilterFields';
 import { draftToFilter, emptyDraft, filterToDraft, type FilterDraft } from '../../../crm/filters';
 import {
   INTERVALS, MAX_COLUMNS, MAX_GROUPS, MAX_RELATIONS, MAX_SORT, SUMMARY_FNS, columnOptions, emptyDefinition, groupable, isDateOption, nextRelationKey, refKey,
-  relationCandidates, sameRelation, sortable, sourceLabel, sourceModule, summable, summaryAllowed, withoutSource, type ColumnOption,
+  relationCandidates, sameRelation, sortable, sourceLabel, sourceModule, summable, summaryAllowed, withoutSource,
 } from './helpers';
 import { ReportResultView } from './ReportResultView';
+import { ColumnSelect } from './ColumnSelect';
 
 interface Criterion { source: ReportSource; draft: FilterDraft }
 
@@ -51,23 +52,6 @@ function ItemActions({ label, index, count, onMove, onRemove }: { label: string;
       <IconButton size="small" aria-label={`Move ${label} down`} disabled={index === count - 1} onClick={() => onMove(1)}><ArrowDownward fontSize="small" /></IconButton>
       <IconButton size="small" aria-label={`Remove ${label}`} onClick={onRemove}><Close fontSize="small" /></IconButton>
     </Stack>
-  );
-}
-
-/** Select of column options grouped by module. */
-function ColumnSelect({ label, options, value, onChange, ariaLabel }: { label: string; options: ColumnOption[]; value: string; onChange: (o: ColumnOption) => void; ariaLabel?: string }) {
-  return (
-    <Autocomplete
-      size="small"
-      options={options}
-      groupBy={(o) => o.group}
-      value={options.find((o) => o.key === value) ?? null}
-      onChange={(_, o) => o && onChange(o)}
-      getOptionLabel={(o) => o.label}
-      isOptionEqualToValue={(a, b) => a.key === b.key}
-      renderInput={(params) => <TextField {...params} label={label} slotProps={{ ...params.slotProps, htmlInput: { ...params.slotProps.htmlInput, 'aria-label': ariaLabel ?? label } }} />}
-      sx={{ minWidth: 0, flex: 1 }}
-    />
   );
 }
 

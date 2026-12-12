@@ -3,6 +3,7 @@ import { Link as RouterLink, useNavigate, useParams } from 'react-router';
 import { Alert, Box, Breadcrumbs, Button, Chip, LinearProgress, Link, Stack, Typography } from '@mui/material';
 import ContentCopy from '@mui/icons-material/ContentCopy';
 import DeleteOutline from '@mui/icons-material/DeleteOutlined';
+import DashboardCustomizeOutlined from '@mui/icons-material/DashboardCustomizeOutlined';
 import Edit from '@mui/icons-material/Edit';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import Refresh from '@mui/icons-material/Refresh';
@@ -14,6 +15,8 @@ import { useNotify } from '../../../components/Notifier';
 import { PageHeader } from '../../../components/PageHeader';
 import { formatDateTime } from '../../../crm/fields';
 import { ReportResultView } from './ReportResultView';
+import { AddToDashboardDialog } from './AddToDashboardDialog';
+import { useCustomReport } from '../../../api/customReports';
 
 const SHARING = { private: 'Only me', org: 'Everyone', roles: 'Specific roles' } as const;
 
@@ -29,6 +32,9 @@ export function ReportViewPage() {
   const duplicate = useDuplicateReport();
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const [adding, setAdding] = useState(false);
+  // The full report (with its definition and the dashboards that use it).
+  const full = useCustomReport(id);
 
   if (run.isError) return <Alert severity="error">{errorMessage(run.error)}</Alert>;
   if (!run.data?.report) return <LinearProgress />;
@@ -57,6 +63,7 @@ export function ReportViewPage() {
         actions={
           <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
             {report.canEdit && <Button variant="contained" startIcon={<Edit />} component={RouterLink} to={`/reports/${report.id}/edit`}>Edit</Button>}
+            {(can('dashboards:create') || can('dashboards:update')) && full.data && <Button startIcon={<DashboardCustomizeOutlined />} onClick={() => setAdding(true)}>Add to dashboard</Button>}
             {can('reports:export') && <Button variant="outlined" startIcon={<FileDownloadOutlined />} onClick={exportCsv} loading={exporting}>Export CSV</Button>}
             {can('reports:create') && (
               <Button startIcon={<ContentCopy />} loading={duplicate.isPending}
@@ -76,10 +83,17 @@ export function ReportViewPage() {
         </Typography>
         <Button size="small" startIcon={<Refresh />} onClick={() => run.refetch()} loading={run.isFetching}>Refresh</Button>
       </Stack>
+      {!!full.data?.usedBy?.length && (
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          Used on {full.data.usedBy.map((d, i) => <span key={d.id}>{i > 0 && ', '}<Link component={RouterLink} to={`/dashboards/${d.id}`}>{d.name}</Link></span>)}
+          {full.data.usedByOthers ? ` and ${full.data.usedByOthers} other ${full.data.usedByOthers === 1 ? 'dashboard' : 'dashboards'}` : ''}. A report used by a dashboard cannot be deleted.
+        </Typography>
+      )}
       {run.isFetching && <LinearProgress sx={{ mb: 1 }} />}
       <Box>
         <ReportResultView result={run.data} name={report.name} onPage={setPage} />
       </Box>
+      {full.data && <AddToDashboardDialog report={full.data} open={adding} onClose={() => setAdding(false)} />}
       <ConfirmDialog
         open={confirmDelete}
         title="Delete this report?"

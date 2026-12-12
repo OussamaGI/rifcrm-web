@@ -2,6 +2,19 @@
 
 One section per phase, newest first. Requirements are in `../AGENTS.md` and the structure in `README.md`.
 
+## Phase 9: Custom dashboards (2026-12-09)
+
+Delivers the web side of RPT-11 to RPT-14.
+
+- **Dashboard selector** (`DashboardSwitcher`) at the top of the Dashboard page and of every custom dashboard: *Home* (the built-in dashboard, the default) and the custom dashboards the user can open, their own first, each with its sharing or owner; *New dashboard* (name, description, sharing) for `dashboards:create`. There is no separate menu entry: the *Dashboard* item stays highlighted on `/dashboards/:id`, and `/dashboards` redirects to `/`.
+- **Dashboard page** (`/dashboards/:id`): widgets in a 6-column grid (a third, half or full; two columns on tablets, one on phones), each loading on its own with a skeleton, an error when it fails (403 for unreadable modules, "needs editing" after a field was deleted) and a *Show as a table* toggle on charts. *Refresh* reloads every widget and updates the *as of* time. *Edit dashboard* (`?edit=1`) adds widgets, moves them earlier or later, changes their width, edits or removes them (each change is saved at once) and opens *Settings*. *Duplicate* and *Delete*.
+- **Widget editor** (`WidgetEditorDialog`): title, type, width; data from a report or a module (related modules and criteria with the filter editor); groupings and measures as the type needs (labels per type in `widgetMeta.ts`); options (horizontal, stacked, summary comparison, table rows); a live preview through `POST /dashboards/widgets/preview`.
+- **Charts** (`pages/dashboards/charts/`), hand-written SVG: bar (grouped, stacked, horizontal), line, area (stacked), pie, donut (with the total), funnel (ordinal blue), heat map (sequential blue with a scale), bubble (one colour, top five labelled without collisions); pivot table with row and column totals, summary tile with the change against the previous period, and a rows table. Bars ≤ 24px with a 4px rounded end and 2px gaps, 2px lines, 8px markers with a surface ring, hairline grid, whole-number ticks for counts, a hover tooltip on every mark and a legend for two or more series. Categorical colours follow the validated reference order; beyond 8, *Other*. Picklist groups follow option order and periods run oldest first.
+- **Drill-down** (`/dashboards/:id/widgets/:widgetId/records?keys=…&label=…`): clicking a mark opens the records behind it.
+- **Reports:** *Add to dashboard* on a report (existing or new dashboard, a type; the widget takes the report's grouping and first summary), and the dashboards that use the report.
+- **Hooks** in `api/dashboards.ts` (keys under `['dashboards', …]`), types in `api/types.ts`.
+- **Tests:** `phase9.test.tsx`. 67 tests across 12 files.
+
 ## Phase 8: Custom reports (2026-12-07)
 
 Delivers the web side of RPT-7 to RPT-10.

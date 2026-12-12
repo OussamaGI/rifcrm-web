@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Route, Routes } from 'react-router';
+import { Navigate, Route, Routes } from 'react-router';
 import { FullPageSpinner, GuestOnly, RequireAuth, RequirePermission } from './auth/guards';
 import { AppLayout } from './components/AppLayout';
 import { LoginPage } from './pages/auth/LoginPage';
@@ -29,6 +29,8 @@ const ModulePage = lazy(() => import('./crm/ModulePage').then((m) => ({ default:
 const ReportsHomePage = lazy(() => import('./pages/reports/ReportsHomePage').then((m) => ({ default: m.ReportsHomePage })));
 const ReportBuilderPage = lazy(() => import('./pages/reports/custom/ReportBuilderPage').then((m) => ({ default: m.ReportBuilderPage })));
 const ReportViewPage = lazy(() => import('./pages/reports/custom/ReportViewPage').then((m) => ({ default: m.ReportViewPage })));
+const CustomDashboardPage = lazy(() => import('./pages/dashboards/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const WidgetRecordsPage = lazy(() => import('./pages/dashboards/WidgetRecordsPage').then((m) => ({ default: m.WidgetRecordsPage })));
 const ReportsPage = lazy(() => import('./pages/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })));
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 
@@ -50,6 +52,12 @@ export function App() {
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="profile" element={<ProfilePage />} />
+          <Route path="dashboards">
+            {/* Dashboards are picked on the Dashboard page (the selector at its top). */}
+            <Route index element={<Navigate to="/" replace />} />
+            <Route path=":id" element={<RequirePermission permission="reports:read"><CustomDashboardPage /></RequirePermission>} />
+            <Route path=":id/widgets/:widgetId/records" element={<RequirePermission permission="reports:read"><WidgetRecordsPage /></RequirePermission>} />
+          </Route>
           <Route path="reports">
             <Route index element={<RequirePermission permission="reports:read"><ReportsHomePage /></RequirePermission>} />
             <Route path="team" element={<RequirePermission permission="reports:read"><ReportsPage /></RequirePermission>} />
