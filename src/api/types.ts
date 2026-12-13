@@ -28,6 +28,9 @@ export interface User extends UserRef {
   manager: UserRef | null;
   roles: RoleRef[];
   emailNotifications: boolean;
+  /** App users act for a server API app (Phase 10). They cannot sign in. */
+  isApp: boolean;
+  apiApp: { id: string; name: string } | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -71,6 +74,8 @@ export interface Organization {
   name: string;
   slug: string;
   userCount: number;
+  /** API apps can call the API (Phase 10). */
+  apiEnabled: boolean;
   createdAt: string;
 }
 
@@ -83,6 +88,8 @@ export interface AuditLog {
   ip: string | null;
   createdAt: string;
   actor: UserRef | null;
+  /** The API app the action was made with (Phase 10). */
+  app: { id: string; name: string } | null;
 }
 
 export interface Paginated<T> {
@@ -625,4 +632,52 @@ export interface WidgetData {
 export interface WidgetRecords extends ReportResult {
   dashboard: { id: string; name: string };
   widget: { id: string; title: string };
+}
+
+// ---------------------------------------------------------------- API apps (Phase 10)
+export interface ApiAppSecret {
+  id: string;
+  /** Last 4 characters of the secret. */
+  hint: string;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+export interface ApiApp {
+  id: string;
+  orgId: string;
+  name: string;
+  description: string | null;
+  type: 'server' | 'public';
+  clientId: string;
+  active: boolean;
+  scopes: string[];
+  redirectUris: string[];
+  rateLimit: number;
+  appUserId: string | null;
+  createdById: string | null;
+  createdBy: UserRef | null;
+  appUser: { id: string; firstName: string; lastName: string; status: UserStatus } | null;
+  role: RoleRef | null;
+  secrets: ApiAppSecret[];
+  activeTokens: number;
+  lastUsedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** Returned once, when an app or a secret is created. */
+export interface ApiAppWithSecret extends ApiApp {
+  secret: string;
+}
+
+export interface NewSecret extends ApiAppSecret {
+  secret: string;
+}
+
+export interface ScopeResource {
+  resource: string;
+  label: string;
+  group: 'system' | 'crm' | 'custom';
+  actions: string[];
 }

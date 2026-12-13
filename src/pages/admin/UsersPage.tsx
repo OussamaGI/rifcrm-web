@@ -1,6 +1,7 @@
+import { Link as RouterLink } from 'react-router';
 import { useDeferredValue, useState } from 'react';
 import {
-  Alert, Box, Button, Card, IconButton, InputAdornment, LinearProgress, Menu, MenuItem, Stack, Table, TableBody, TableCell,
+  Alert, Box, Button, Card, Chip, IconButton, InputAdornment, LinearProgress, Menu, MenuItem, Stack, Table, TableBody, TableCell,
   TableContainer, TableHead, TablePagination, TableRow, TableSortLabel, TextField, Typography,
 } from '@mui/material';
 import PersonAddAlt from '@mui/icons-material/PersonAddAlt';
@@ -130,7 +131,10 @@ export function UsersPage() {
                     <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center' }}>
                       <UserAvatar user={u} size={32} />
                       <Box>
-                        <Typography variant="body2" sx={{ fontWeight: 600 }}>{fullName(u)}</Typography>
+                        <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>{fullName(u)}</Typography>
+                          {u.isApp && <Chip size="small" label="App" variant="outlined" />}
+                        </Stack>
                         <Typography variant="caption" color="text.secondary">{u.jobTitle ?? u.department ?? ''}</Typography>
                       </Box>
                     </Stack>
@@ -141,7 +145,11 @@ export function UsersPage() {
                   <TableCell><StatusChip status={u.status} /></TableCell>
                   <TableCell sx={{ display: { xs: 'none', lg: 'table-cell' } }}>{formatDate(u.lastLoginAt)}</TableCell>
                   <TableCell align="right">
-                    {(can('users:update') || can('users:delete') || can('users:create')) && (
+                    {u.isApp ? (
+                      u.apiApp && can('api_apps:read') && (
+                        <Button size="small" component={RouterLink} to={`/settings/api-apps/${u.apiApp.id}`}>Manage app</Button>
+                      )
+                    ) : (can('users:update') || can('users:delete') || can('users:create')) && (
                       <IconButton aria-label={`Actions for ${fullName(u)}`} onClick={(e) => setMenu({ anchor: e.currentTarget, user: u })}>
                         <MoreVert />
                       </IconButton>

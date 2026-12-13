@@ -2,6 +2,20 @@
 
 One section per phase, newest first. Requirements are in `../AGENTS.md` and the structure in `README.md`.
 
+## Phase 10: API apps (2026-12-12)
+
+Delivers the web side of API-1 to API-5, API-13 and API-14 (RifCRM v2, `../docs/spec-v2.md`).
+
+- **Settings → Integrations → API apps** (`/settings/api-apps`, `api_apps:read`): the organization's apps with status, role, scopes and last use, and a warning when API access is off.
+- **New app / Edit** (`ApiAppDialog`): name, description, role, requests per minute (10 to 1,200) and scopes in a matrix (`ScopePicker`) with *Full access*. Full screen on phones.
+- **One-time secret** (`SecretDialog`): after creating an app or a secret, the client ID and secret with copy buttons and a warning that the secret won't be shown again.
+- **App page** (`/settings/api-apps/:id`): Active switch, active tokens, client ID, token endpoint, secrets (create up to 2, revoke), access (role, app user, rate limit, scopes), activity (last use, link to the app's audit entries, *Revoke all tokens*), a `curl` quick start and *Delete app*. Read-only without `api_apps:update`.
+- **Organization:** an *API access* switch.
+- **Users:** app users have an *App* label and a *Manage app* link instead of the actions menu; they are left out of the manager picker.
+- **Audit log:** *via \<app\>* next to the actor, an *API app* filter (also from `?appId=`), an *API apps* category, and the empty-value filters now show their label (*All activity*).
+- **Types and hooks:** `ApiApp`, `ScopeResource` and friends in `api/types.ts`; `User.isApp`, `Organization.apiEnabled`, `AuditLog.app`; hooks in `api/apiApps.ts` (keys under `['api-apps', …]`).
+- **Tests:** `phase10.test.tsx`. 76 tests across 13 files.
+
 ## Phase 9: Custom dashboards (2026-12-09)
 
 Delivers the web side of RPT-11 to RPT-14.

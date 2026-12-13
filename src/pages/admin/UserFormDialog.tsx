@@ -47,7 +47,8 @@ export function UserFormDialog({ open, user, onClose }: Props) {
     );
   }, [open, user, reset]);
 
-  const managerOptions = (people.data ?? []).filter((p) => p.id !== user?.id);
+  // API app users are not part of the hierarchy (Phase 10).
+  const managerOptions = (people.data ?? []).filter((p) => p.id !== user?.id && !p.isApp);
 
   const onSubmit = async (v: Form) => {
     try {

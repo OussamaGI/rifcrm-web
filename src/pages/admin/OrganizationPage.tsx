@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Alert, Box, Button, Card, CardContent, LinearProgress, Stack, TextField, Typography } from '@mui/material';
+import { Link as RouterLink } from 'react-router';
+import { Alert, Box, Button, Card, CardContent, FormControlLabel, LinearProgress, Link, Stack, Switch, TextField, Typography } from '@mui/material';
+import { useAuth } from '../../auth/AuthContext';
 import { errorMessage } from '../../api/client';
 import { useOrganization, useUpdateOrganization } from '../../api/hooks';
 import { useNotify } from '../../components/Notifier';
@@ -9,8 +11,18 @@ export function OrganizationPage() {
   const org = useOrganization();
   const update = useUpdateOrganization();
   const notify = useNotify();
+  const { can } = useAuth();
   const [name, setName] = useState('');
   useEffect(() => setName(org.data?.name ?? ''), [org.data?.name]);
+
+  const setApi = async (apiEnabled: boolean) => {
+    try {
+      await update.mutateAsync({ apiEnabled });
+      notify(apiEnabled ? 'API access turned on' : 'API access turned off');
+    } catch (err) {
+      notify(errorMessage(err), 'error');
+    }
+  };
 
   const save = async () => {
     try {
@@ -51,6 +63,21 @@ export function OrganizationPage() {
                 </Button>
               </Box>
             </Stack>
+          </CardContent>
+        </Card>
+      )}
+      {org.data && (
+        <Card variant="outlined" sx={{ maxWidth: 640, mt: 2 }}>
+          <CardContent>
+            <Typography variant="h6" component="h2">API access</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              Lets your API apps call the RifCRM API. Turning it off rejects every app token at once; people using RifCRM are not affected.
+              {can('api_apps:read') && <> Manage the apps in <Link component={RouterLink} to="/settings/api-apps">API apps</Link>.</>}
+            </Typography>
+            <FormControlLabel
+              control={<Switch checked={org.data.apiEnabled} disabled={update.isPending} onChange={(e) => setApi(e.target.checked)} />}
+              label={org.data.apiEnabled ? 'On' : 'Off'}
+            />
           </CardContent>
         </Card>
       )}

@@ -6,6 +6,7 @@ import BusinessOutlined from '@mui/icons-material/BusinessOutlined';
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import WidgetsOutlined from '@mui/icons-material/WidgetsOutlined';
 import AutoModeOutlined from '@mui/icons-material/AutoModeOutlined';
+import ApiOutlined from '@mui/icons-material/ApiOutlined';
 
 export interface SettingsSection {
   /** Path segment under /settings. */
@@ -39,9 +40,15 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     ],
   },
   {
+    title: 'Integrations',
+    sections: [
+      { path: 'api-apps', label: 'API apps', description: 'Let other software use your CRM data through the REST API.', icon: <ApiOutlined />, permission: 'api_apps:read' },
+    ],
+  },
+  {
     title: 'Organization',
     sections: [
-      { path: 'organization', label: 'Organization', description: 'Your company name and workspace details.', icon: <BusinessOutlined />, permission: 'organization:update' },
+      { path: 'organization', label: 'Organization', description: 'Your company name, workspace details and API access.', icon: <BusinessOutlined />, permission: 'organization:update' },
       { path: 'audit-log', label: 'Audit Log', description: 'Security and administrative activity in your organization.', icon: <HistoryOutlined />, permission: 'audit_logs:read' },
     ],
   },

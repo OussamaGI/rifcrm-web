@@ -4,9 +4,9 @@ React 19, TypeScript, Vite 6, MUI 9, TanStack Query 5, React Hook Form + Yup, Ax
 
 ## Current status
 
-- **Phases 1 to 7 are done.** This covers auth and admin pages, metadata-driven module pages, the module builder, reports, the notification bell, dashboard widgets, the mobile pass, filter by field, list views and custom layouts (Phase 5), the automation pages with reusable field updates and email notifications (Phase 6), the Settings page behind the top-bar gear (Phase 7), custom reports with relative date filters (Phase 8), and custom dashboards with eleven widget types and drill-down (Phase 9). See `CHANGELOG.md`.
-- **Tests:** 67 passing across 12 files. The build succeeds with a CSP meta tag.
-- **Next:** pick from the backlog in `../AGENTS.md` §15 (for example a home dashboard per role, inline list editing, global search).
+- **Phases 1 to 10 are done.** This covers auth and admin pages, metadata-driven module pages, the module builder, reports, the notification bell, dashboard widgets, the mobile pass, filter by field, list views and custom layouts (Phase 5), the automation pages with reusable field updates and email notifications (Phase 6), the Settings page behind the top-bar gear (Phase 7), custom reports with relative date filters (Phase 8), custom dashboards with eleven widget types and drill-down (Phase 9), and the API apps pages of RifCRM v2 (Phase 10). See `CHANGELOG.md`.
+- **Tests:** 76 passing across 13 files. The build succeeds with a CSP meta tag.
+- **Next:** Phase 11 of v2 (`../AGENTS.md` §15): the consent page for authorization code with PKCE, and *Profile → Connected apps*.
 
 ## Commands
 
@@ -30,7 +30,7 @@ src/auth/                 AuthContext (user, can(), reloadUser), guards
 src/components/           AppLayout (drawer + top bar with bell and Settings gear), NotificationBell, RedirectTo, Notifier (useNotify), ConfirmDialog, PageHeader, useFullScreenDialog
 src/crm/                  metadata-driven module pages: list, detail, form dialog, field inputs/values, import, lead conversion
 src/pages/settings/       Settings page, SettingsSectionLayout (breadcrumb), sections.tsx (every admin page, grouped, with its permission)
-src/pages/admin/          users, roles, hierarchy, organization, audit log; modules/ = module builder
+src/pages/admin/          users, roles, hierarchy, organization, audit log; modules/ = module builder; apiApps/ = API apps (Phase 10)
 src/pages/reports/        Reports home, team report (/reports/team), trend charts, date-range presets; custom/ = report builder, report view, result tables
 src/pages/dashboards/     custom dashboards: DashboardSwitcher (selector on / and /dashboards/:id), dashboard page, widget editor, drill-down page, widgetMeta.ts (needs per type); charts/ = SVG charts and table widgets
 src/pages/automation/     Automation page (workflows, saved field updates and email notifications, email templates), workflow editor, action editors
@@ -50,7 +50,8 @@ src/test/                 *.test.ts(x); fixtures/ hold captured API responses
   - `['dashboards', …]` (list, one, per-widget data keyed by the widget's JSON, preview, drill-down records);
   - `['views', module]` (list views);
   - `['builder', 'layouts', module]` (custom layouts);
-  - `['automation', …]` (workflows, runs, templates; any change invalidates all of it).
+  - `['automation', …]` (workflows, runs, templates; any change invalidates all of it);
+  - `['api-apps', …]` (list, one, scopes; app changes also invalidate `['users']`, since each server app has an app user).
 
   After a mutation, invalidate the keys whose data it changes. A record change invalidates all `['records']`.
 - **Page state that should survive a reload or be shareable** (filters, sort, tabs, report range) goes in the URL with `useSearchParams`, not `useState`.
@@ -79,4 +80,6 @@ src/test/                 *.test.ts(x); fixtures/ hold captured API responses
 - **Hidden labels.** A visually hidden (`sr-only`, absolutely positioned) label inside a scrolling table used to widen the page. `MuiTableContainer` is `position: relative` in the theme for this reason, so keep it.
 - **CSP.** The production CSP allows only same-origin scripts and connections. Styles allow `'unsafe-inline'` for Emotion. New external resources (fonts, CDNs, a separate API origin) need `CSP` in `vite.config.ts` updated.
 - **Vite dependency re-optimization.** The first time the dev server sees a new `@mui/icons-material/...` import, it re-bundles dependencies and reloads the page. An open browser session can then throw "Invalid hook call". Reload the page; it isn't an app bug.
+- **Secrets are shown once.** The API returns a client secret only in the response that creates it. Keep it in component state for the `SecretDialog`; never write it into a query's cache (`setQueryData`), the URL or storage.
+- **App users** (`User.isApp`) appear wherever users are listed. Leave them out of pickers that mean people (manager); keep them in owner pickers.
 - **Session restore. The app restores the session by calling `/auth/refresh`, which the API rejects when the page's origin isn't `WEB_ORIGIN`. On `vite preview` (:4173) you have to sign in again.
