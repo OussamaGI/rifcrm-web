@@ -17,6 +17,7 @@ const CATEGORIES = [
   { value: 'hierarchy.', label: 'Hierarchy' },
   { value: 'organization.', label: 'Organization' },
   { value: 'api_app.', label: 'API apps' },
+  { value: 'webhook.', label: 'Webhooks' },
 ];
 
 const humanize = (action: string) => action.replace(/[._]/g, ' ').replace(/^\w/, (c) => c.toUpperCase());

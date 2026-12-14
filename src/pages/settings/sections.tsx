@@ -7,6 +7,7 @@ import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import WidgetsOutlined from '@mui/icons-material/WidgetsOutlined';
 import AutoModeOutlined from '@mui/icons-material/AutoModeOutlined';
 import ApiOutlined from '@mui/icons-material/ApiOutlined';
+import WebhookOutlined from '@mui/icons-material/WebhookOutlined';
 
 export interface SettingsSection {
   /** Path segment under /settings. */
@@ -43,6 +44,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     title: 'Integrations',
     sections: [
       { path: 'api-apps', label: 'API apps', description: 'Let other software use your CRM data through the REST API.', icon: <ApiOutlined />, permission: 'api_apps:read' },
+      { path: 'webhooks', label: 'Webhooks', description: 'Tell other software, such as Zapier, n8n or your own server, when records change.', icon: <WebhookOutlined />, permission: 'webhooks:read' },
     ],
   },
   {

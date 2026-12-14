@@ -744,3 +744,56 @@ export interface ApiUsage {
     user: { id: string; firstName: string; lastName: string } | null;
   }[];
 }
+
+/** One value of a custom payload (API-21): a field sent as stored, or text with {{merge}} fields. */
+export interface WebhookParam {
+  key: string;
+  kind: 'field' | 'text';
+  value: string;
+}
+
+/** A general webhook (appId null) or a webhook of a server app (API-20, API-21). The secret is only in create and rotate responses. */
+export interface Webhook {
+  id: string;
+  name: string;
+  appId: string | null;
+  app: { id: string; name: string; active: boolean } | null;
+  url: string;
+  description: string | null;
+  active: boolean;
+  events: ('created' | 'updated' | 'deleted')[];
+  /** Module names, or ['*'] for all modules. */
+  modules: string[];
+  criteria: ViewFilter[];
+  payload: 'event' | 'custom';
+  params: WebhookParam[];
+  /** Names of the custom headers; their values are never returned. */
+  headerNames: string[];
+  secretHint: string;
+  createdAt: string;
+  updatedAt: string;
+  lastDelivery?: { status: WebhookDeliveryStatus; responseStatus: number | null; error: string | null; lastAttemptAt: string | null } | null;
+  failedLast24h?: number;
+}
+export interface WebhookWithSecret extends Webhook {
+  secret: string;
+}
+export type WebhookDeliveryStatus = 'pending' | 'sending' | 'delivered' | 'failed' | 'skipped';
+export interface WebhookDelivery {
+  id: string;
+  eventId: string;
+  eventType: string;
+  module: string | null;
+  recordId: string | null;
+  /** The JSON sent (null until built, and for skipped deliveries). */
+  body: string | null;
+  status: WebhookDeliveryStatus;
+  attempts: number;
+  nextAttemptAt: string | null;
+  lastAttemptAt: string | null;
+  responseStatus: number | null;
+  error: string | null;
+  durationMs: number | null;
+  deliveredAt: string | null;
+  createdAt: string;
+}

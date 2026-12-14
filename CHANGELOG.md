@@ -2,6 +2,18 @@
 
 One section per phase, newest first. Requirements are in `../AGENTS.md` and the structure in `README.md`.
 
+## Phase 13: Webhooks (2026-12-14)
+
+Delivers the web side of API-20 and API-21 (RifCRM v2, `../docs/spec-v2.md`). After the first review, webhooks became a standalone feature with general webhooks, criteria, custom parameters and custom headers.
+
+- **Webhooks page** (`/settings/webhooks`, `pages/admin/webhooks/WebhooksPage`), a new card under *Settings → Integrations* (`webhooks:read`): every webhook with its URL, what it sends, whether it is general or an app's, Active, the last delivery (including *failed, retrying*) and failures in the last 24 hours.
+- **Webhook editor** (`/settings/webhooks/new` and `/:id/edit`, `WebhookEditorPage`): name, URL (checked as the API does), description, Active; kind (general, or an API app, fixed once created; `?appId=` preselects the app); events and modules; criteria with the filter editor when one module is chosen; the payload, standard event or custom parameters (key, then a field of the module or a system value, or text with `{{merge}}` fields inserted from a menu) with a body preview; custom headers, whose stored values are never shown (left empty, they keep their value). The signing secret is shown once in `SecretDialog`, which now takes other labels.
+- **Webhook page** (`/settings/webhooks/:id`, `WebhookPage`): the settings in words (criteria through `describeFilter`), *Edit*, and a menu with *Send test event*, *Replace signing secret* and *Delete*; the delivery log with time, event, status, result and attempts, a status filter and pagination in the address, *View* for the body sent and the error, and *Resend* for failed or skipped ones. Refreshes every 10 seconds.
+- **App page:** the *Webhooks* card lists the app's webhooks with links, and *New webhook* opens the editor for the app.
+- **Audit log:** a *Webhooks* category.
+- **Types and hooks:** `Webhook` (with `name`, `app`, `criteria`, `payload`, `params`, `headerNames`), `WebhookParam`, `WebhookWithSecret`, `WebhookDelivery`; hooks in `api/webhooks.ts` under `['webhooks', …]`. Deleting an app refreshes the webhook lists.
+- **Tests:** `phase13.test.tsx`. 104 tests across 16 files.
+
 ## Phase 12: Developer experience (2026-12-13)
 
 Delivers the web side of API-15 and API-17 (RifCRM v2, `../docs/spec-v2.md`).

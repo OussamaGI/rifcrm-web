@@ -45,8 +45,9 @@ export const useDeleteApiApp = () => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api.delete(`/api-apps/${id}`).then((r) => r.data),
-    // Refresh the list and the directory, but not the deleted app's own page, which would answer 404.
-    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['api-apps', 'list'] }), qc.invalidateQueries({ queryKey: ['users'] })]),
+    // Refresh the list, the directory and the webhook lists (its webhooks go with it), but not the deleted app's own page, which would answer 404.
+    onSuccess: () =>
+      Promise.all([qc.invalidateQueries({ queryKey: ['api-apps', 'list'] }), qc.invalidateQueries({ queryKey: ['users'] }), qc.invalidateQueries({ queryKey: ['webhooks', 'list'] })]),
   });
 };
 

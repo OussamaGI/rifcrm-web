@@ -25,6 +25,9 @@ const SettingsPage = lazy(() => import('./pages/settings/SettingsPage').then((m)
 const SettingsSectionLayout = lazy(() => import('./pages/settings/SettingsPage').then((m) => ({ default: m.SettingsSectionLayout })));
 const ApiAppsPage = lazy(() => import('./pages/admin/apiApps/ApiAppsPage').then((m) => ({ default: m.ApiAppsPage })));
 const ApiReferencePage = lazy(() => import('./pages/admin/apiApps/ApiReferencePage').then((m) => ({ default: m.ApiReferencePage })));
+const WebhooksPage = lazy(() => import('./pages/admin/webhooks/WebhooksPage').then((m) => ({ default: m.WebhooksPage })));
+const WebhookPage = lazy(() => import('./pages/admin/webhooks/WebhookPage').then((m) => ({ default: m.WebhookPage })));
+const WebhookEditorPage = lazy(() => import('./pages/admin/webhooks/WebhookEditorPage').then((m) => ({ default: m.WebhookEditorPage })));
 const ApiAppPage = lazy(() => import('./pages/admin/apiApps/ApiAppPage').then((m) => ({ default: m.ApiAppPage })));
 const ModuleBuilderPage = lazy(() => import('./pages/admin/modules/ModuleBuilderPage').then((m) => ({ default: m.ModuleBuilderPage })));
 // CRM module pages (list, detail, forms) share one chunk.
@@ -85,6 +88,10 @@ export function App() {
               <Route path="automation/workflows/:id" element={<RequirePermission permission="automation:read"><WorkflowEditorPage /></RequirePermission>} />
               <Route path="api-apps" element={<RequirePermission permission="api_apps:read"><ApiAppsPage /></RequirePermission>} />
               <Route path="api-apps/reference" element={<RequirePermission permission="api_apps:read"><ApiReferencePage /></RequirePermission>} />
+              <Route path="webhooks" element={<RequirePermission permission="webhooks:read"><WebhooksPage /></RequirePermission>} />
+              <Route path="webhooks/new" element={<RequirePermission permission="webhooks:create"><WebhookEditorPage /></RequirePermission>} />
+              <Route path="webhooks/:id" element={<RequirePermission permission="webhooks:read"><WebhookPage /></RequirePermission>} />
+              <Route path="webhooks/:id/edit" element={<RequirePermission permission="webhooks:update"><WebhookEditorPage /></RequirePermission>} />
               <Route path="api-apps/:id" element={<RequirePermission permission="api_apps:read"><ApiAppPage /></RequirePermission>} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />

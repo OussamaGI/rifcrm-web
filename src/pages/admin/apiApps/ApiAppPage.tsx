@@ -17,6 +17,7 @@ import { ApiAppDialog } from './ApiAppDialog';
 import { apiBaseUrl, authorizeUrl, describeScopes, formatWhen, tokenUrl, TYPE_LABELS } from './helpers';
 import { CopyField, SecretDialog } from './SecretDialog';
 import { UsageCard } from './UsageCard';
+import { WebhooksCard } from './WebhooksCard';
 
 type Confirm =
   | { kind: 'delete' }
@@ -331,6 +332,8 @@ export function ApiAppPage() {
         </Card>
 
         <UsageCard appId={a.id} />
+
+        {server && <WebhooksCard appId={a.id} />}
 
         <Card variant="outlined">
           <CardHeader title="Quick start" slotProps={cardTitle}

@@ -36,21 +36,25 @@ interface Props {
   clientId: string;
   secret: string;
   onClose: () => void;
+  /** Labels and advice for other kinds of secret (webhooks). */
+  idLabel?: string;
+  secretLabel?: string;
+  note?: string;
 }
 
 /** Shows a new client secret once. It cannot be displayed again. */
-export function SecretDialog({ open, title, clientId, secret, onClose }: Props) {
+export function SecretDialog({ open, title, clientId, secret, onClose, idLabel = 'Client ID', secretLabel = 'Client secret', note }: Props) {
   const fullScreen = useFullScreenDialog();
   return (
     <Dialog open={open} fullScreen={fullScreen} maxWidth="sm" fullWidth aria-labelledby="secret-dialog-title">
       <DialogTitle id="secret-dialog-title">{title}</DialogTitle>
       <DialogContent dividers>
         <Stack spacing={2}>
-          <Alert severity="warning">Copy the client secret now and keep it somewhere safe. You won't be able to see it again.</Alert>
-          <CopyField label="Client ID" value={clientId} />
-          <CopyField label="Client secret" value={secret} />
+          <Alert severity="warning">Copy the {secretLabel.toLowerCase()} now and keep it somewhere safe. You won't be able to see it again.</Alert>
+          <CopyField label={idLabel} value={clientId} />
+          <CopyField label={secretLabel} value={secret} />
           <Typography variant="body2" color="text.secondary">
-            Keep the secret on the server that calls RifCRM. Never put it in a web page or a mobile app.
+            {note ?? 'Keep the secret on the server that calls RifCRM. Never put it in a web page or a mobile app.'}
           </Typography>
         </Stack>
       </DialogContent>
