@@ -4,9 +4,9 @@ React 19, TypeScript, Vite 6, MUI 9, TanStack Query 5, React Hook Form + Yup, Ax
 
 ## Current status
 
-- **Phases 1 to 11 are done.** This covers auth and admin pages, metadata-driven module pages, the module builder, reports, the notification bell, dashboard widgets, the mobile pass, filter by field, list views and custom layouts (Phase 5), the automation pages with reusable field updates and email notifications (Phase 6), the Settings page behind the top-bar gear (Phase 7), custom reports with relative date filters (Phase 8), custom dashboards with eleven widget types and drill-down (Phase 9), the API apps pages of RifCRM v2 (Phase 10), and the consent page, connected apps and browser / mobile apps (Phase 11). See `CHANGELOG.md`.
-- **Tests:** 86 passing across 14 files. The build succeeds with a CSP meta tag.
-- **Next:** Phase 12 of v2 (`../AGENTS.md` §15): the API reference page and usage history (API-15 to API-19).
+- **Phases 1 to 12 are done.** This covers auth and admin pages, metadata-driven module pages, the module builder, reports, the notification bell, dashboard widgets, the mobile pass, filter by field, list views and custom layouts (Phase 5), the automation pages with reusable field updates and email notifications (Phase 6), the Settings page behind the top-bar gear (Phase 7), custom reports with relative date filters (Phase 8), custom dashboards with eleven widget types and drill-down (Phase 9), the API apps pages of RifCRM v2 (Phase 10), the consent page, connected apps and browser / mobile apps (Phase 11), and app usage and the API reference page (Phase 12). See `CHANGELOG.md`.
+- **Tests:** 92 passing across 15 files. The build succeeds with a CSP meta tag.
+- **Next:** Phase 13 of v2 (`../AGENTS.md` §15): webhooks on the app page (API-20).
 
 ## Commands
 
@@ -53,7 +53,8 @@ src/test/                 *.test.ts(x); fixtures/ hold captured API responses
   - `['views', module]` (list views);
   - `['builder', 'layouts', module]` (custom layouts);
   - `['automation', …]` (workflows, runs, templates; any change invalidates all of it);
-  - `['api-apps', …]` (list, one, scopes, `grants` per app; app changes also invalidate `['users']`, since each server app has an app user);
+  - `['openapi']` (the OpenAPI document for the reference page);
+  - `['api-apps', …]` (list, one, scopes, `grants` and `usage` per app; app changes also invalidate `['users']`, since each server app has an app user);
   - `['connected-apps']` (the person's grants; revoking from either side invalidates both this and `['api-apps']`);
   - `['oauth', 'authorize', search]` (the consent request: never retried or refetched, since it leads to a one-time code).
 
@@ -87,5 +88,6 @@ src/test/                 *.test.ts(x); fixtures/ hold captured API responses
 - **Secrets are shown once.** The API returns a client secret only in the response that creates it. Keep it in component state for the `SecretDialog`; never write it into a query's cache (`setQueryData`), the URL or storage.
 - **App users** (`User.isApp`) appear wherever users are listed. Leave them out of pickers that mean people (manager); keep them in owner pickers.
 - **Back after sign-in.** `RequireAuth` puts the page in `location.state.from`; both `LoginPage` and `GuestOnly` send people there after sign-in. Keep them in step, or deep links (such as an app's consent page) land on `/`.
+- **API reference reads the API's document.** `ApiReferencePage` renders whatever `/openapi.json` returns; endpoints, parameters and addresses come from there, so don't hard-code them in the page. Record operations are grouped by their `x-record-operation` and `x-module` markers; examples come from each operation's `example` and `x-example-path`. Test mocks of pages that show an app must also answer `/api-apps/:id/usage`.
 - **Leaving the app.** Redirects to other sites (an app's redirect URI) go through `pages/oauth/leave.ts`; tests mock it instead of `window.location`. Never redirect to an address the API didn't return.
 - **Session restore. The app restores the session by calling `/auth/refresh`, which the API rejects when the page's origin isn't `WEB_ORIGIN`. On `vite preview` (:4173) you have to sign in again.

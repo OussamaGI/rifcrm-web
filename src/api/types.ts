@@ -726,3 +726,21 @@ export type AuthorizeRequest =
       alreadyApproved: boolean;
     }
   | { status: 'error'; app: { name: string }; error: string; description: string; redirectTo: string };
+
+/** GET /api-apps/:id/usage (API-15). Days are UTC days, oldest first. */
+export interface ApiUsage {
+  days: { date: string; requests: number; errors: number }[];
+  total: number;
+  errors: number;
+  errorRate: number | null;
+  lastUsedAt: string | null;
+  recent: {
+    id: string;
+    method: string;
+    path: string;
+    status: number;
+    durationMs: number;
+    createdAt: string;
+    user: { id: string; firstName: string; lastName: string } | null;
+  }[];
+}

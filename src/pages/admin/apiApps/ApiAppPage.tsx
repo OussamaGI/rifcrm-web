@@ -16,6 +16,7 @@ import { PageHeader } from '../../../components/PageHeader';
 import { ApiAppDialog } from './ApiAppDialog';
 import { apiBaseUrl, authorizeUrl, describeScopes, formatWhen, tokenUrl, TYPE_LABELS } from './helpers';
 import { CopyField, SecretDialog } from './SecretDialog';
+import { UsageCard } from './UsageCard';
 
 type Confirm =
   | { kind: 'delete' }
@@ -329,8 +330,11 @@ export function ApiAppPage() {
           </CardContent>
         </Card>
 
+        <UsageCard appId={a.id} />
+
         <Card variant="outlined">
-          <CardHeader title="Quick start" slotProps={cardTitle} />
+          <CardHeader title="Quick start" slotProps={cardTitle}
+            action={<Button component={RouterLink} to="/settings/api-apps/reference">Full API reference</Button>} />
           <CardContent sx={{ pt: 0 }}>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
               Get a token, then call the API with it. Access tokens last one hour{usesSignIn ? '; refresh tokens, issued when a person approves the app, last 30 days from their last use' : ''}.

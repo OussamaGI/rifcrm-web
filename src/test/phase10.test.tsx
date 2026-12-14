@@ -45,6 +45,7 @@ vi.mock('../api/client', async (importOriginal) => {
         if (url === '/api-apps') return { data: { data: mock.apps } };
         if (url === '/api-apps/scopes') return { data: { data: CATALOG } };
         if (url === '/api-apps/a1') return { data: mock.apps.find((a) => (a as ApiApp).id === 'a1') ?? APP };
+        if (url.endsWith('/usage')) return { data: { days: [], total: 0, errors: 0, errorRate: null, lastUsedAt: null, recent: [] } };
         if (url === '/roles') return { data: { data: [{ id: 'r1', name: 'admin', displayName: 'Admin', permissions: ['*'] }, { id: 'r2', name: 'sales_rep', displayName: 'Sales Rep', permissions: [] }] } };
         if (url === '/organization') return { data: mock.org };
         if (url === '/users') return { data: page(mock.users) };

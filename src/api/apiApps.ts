@@ -1,7 +1,7 @@
 /** API apps (Phase 10): /api-apps. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
-import type { ApiApp, ApiAppWithSecret, AppGrant, AuthorizeRequest, ConnectedApp, NewSecret, ScopeResource } from './types';
+import type { ApiApp, ApiAppWithSecret, ApiUsage, AppGrant, AuthorizeRequest, ConnectedApp, NewSecret, ScopeResource } from './types';
 
 export interface ApiAppPayload {
   name?: string;
@@ -102,3 +102,54 @@ export const useAuthorizeDecision = () =>
   useMutation({
     mutationFn: (body: Record<string, string> & { decision: 'allow' | 'deny' }) => api.post<{ redirectTo: string }>('/oauth/authorize', body).then((r) => r.data),
   });
+
+export const useAppUsage = (id: string | undefined) =>
+  useQuery({ queryKey: ['api-apps', 'usage', id], queryFn: async () => (await api.get<ApiUsage>(`/api-apps/${id}/usage`)).data, enabled: !!id });
+
+/** The OpenAPI document, with the organization's modules (API-16). */
+export const useOpenApi = () =>
+  useQuery({ queryKey: ['openapi'], queryFn: async () => (await api.get<OpenApiDocument>('/openapi.json')).data, staleTime: 5 * 60_000 });
+
+/** The parts of an OpenAPI 3.1 document the reference page reads. */
+export interface OpenApiDocument {
+  info: { title: string; description?: string };
+  servers: { url: string }[];
+  tags: { name: string }[];
+  paths: Record<string, Record<string, OpenApiOperation>>;
+  components: { schemas: Record<string, JsonSchema>; securitySchemes: Record<string, unknown> };
+}
+export interface OpenApiOperation {
+  operationId: string;
+  tags: string[];
+  summary: string;
+  description?: string;
+  parameters?: { name: string; in: 'path' | 'query' | 'header'; required: boolean; description?: string; schema: JsonSchema }[];
+  requestBody?: { content: Record<string, { schema: JsonSchema; example?: unknown }> };
+  responses: Record<string, { description: string; content?: Record<string, { schema: JsonSchema; example?: unknown }> }>;
+  'x-scope'?: string;
+  /** Sample request path, relative to the base URL, query string included. */
+  'x-example-path'?: string;
+  /** Record operations: which one (list, create, …) and of which module. */
+  'x-record-operation'?: string;
+  'x-module'?: string;
+}
+export interface JsonSchema {
+  $ref?: string;
+  type?: string | string[];
+  format?: string;
+  enum?: unknown[];
+  const?: unknown;
+  description?: string;
+  properties?: Record<string, JsonSchema>;
+  required?: string[];
+  items?: JsonSchema;
+  anyOf?: JsonSchema[];
+  additionalProperties?: boolean | JsonSchema;
+  minimum?: number;
+  maximum?: number;
+  minLength?: number;
+  maxLength?: number;
+  default?: unknown;
+  readOnly?: boolean;
+  contentMediaType?: string;
+}

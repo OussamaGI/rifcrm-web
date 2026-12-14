@@ -24,6 +24,7 @@ const WorkflowEditorPage = lazy(() => import('./pages/automation/WorkflowEditorP
 const SettingsPage = lazy(() => import('./pages/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const SettingsSectionLayout = lazy(() => import('./pages/settings/SettingsPage').then((m) => ({ default: m.SettingsSectionLayout })));
 const ApiAppsPage = lazy(() => import('./pages/admin/apiApps/ApiAppsPage').then((m) => ({ default: m.ApiAppsPage })));
+const ApiReferencePage = lazy(() => import('./pages/admin/apiApps/ApiReferencePage').then((m) => ({ default: m.ApiReferencePage })));
 const ApiAppPage = lazy(() => import('./pages/admin/apiApps/ApiAppPage').then((m) => ({ default: m.ApiAppPage })));
 const ModuleBuilderPage = lazy(() => import('./pages/admin/modules/ModuleBuilderPage').then((m) => ({ default: m.ModuleBuilderPage })));
 // CRM module pages (list, detail, forms) share one chunk.
@@ -83,6 +84,7 @@ export function App() {
               <Route path="automation" element={<RequirePermission permission="automation:read"><AutomationPage /></RequirePermission>} />
               <Route path="automation/workflows/:id" element={<RequirePermission permission="automation:read"><WorkflowEditorPage /></RequirePermission>} />
               <Route path="api-apps" element={<RequirePermission permission="api_apps:read"><ApiAppsPage /></RequirePermission>} />
+              <Route path="api-apps/reference" element={<RequirePermission permission="api_apps:read"><ApiReferencePage /></RequirePermission>} />
               <Route path="api-apps/:id" element={<RequirePermission permission="api_apps:read"><ApiAppPage /></RequirePermission>} />
             </Route>
             <Route path="*" element={<NotFoundPage />} />

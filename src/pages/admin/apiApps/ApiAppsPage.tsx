@@ -4,6 +4,7 @@ import {
   Alert, Box, Button, Card, Chip, LinearProgress, Link, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography,
 } from '@mui/material';
 import Add from '@mui/icons-material/Add';
+import MenuBook from '@mui/icons-material/MenuBook';
 import { errorMessage } from '../../../api/client';
 import { useApiApps, useApiScopes } from '../../../api/apiApps';
 import { useOrganization } from '../../../api/hooks';
@@ -29,9 +30,12 @@ export function ApiAppsPage() {
       <PageHeader
         title="API apps"
         subtitle="Let other software use your CRM data through the REST API: your ERP or a data warehouse acting on its own, or apps that people approve to act for them."
-        actions={can('api_apps:create') && (
-          <Button variant="contained" startIcon={<Add />} onClick={() => setCreating(true)}>New app</Button>
-        )}
+        actions={
+          <>
+            <Button variant="outlined" startIcon={<MenuBook />} component={RouterLink} to="/settings/api-apps/reference">API reference</Button>
+            {can('api_apps:create') && <Button variant="contained" startIcon={<Add />} onClick={() => setCreating(true)}>New app</Button>}
+          </>
+        }
       />
       {org.data && !org.data.apiEnabled && (
         <Alert severity="warning" sx={{ mb: 2 }}>

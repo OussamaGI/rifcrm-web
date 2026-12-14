@@ -2,6 +2,15 @@
 
 One section per phase, newest first. Requirements are in `../AGENTS.md` and the structure in `README.md`.
 
+## Phase 12: Developer experience (2026-12-13)
+
+Delivers the web side of API-15 and API-17 (RifCRM v2, `../docs/spec-v2.md`).
+
+- **Usage** card on the app page (`UsageCard`): requests, errors, error rate and last use over 30 days; requests per UTC day as stacked bars (successful and errors) with a tooltip per day, a legend and a *Table* view; the last 50 calls with status, time and acting user. Fits phones (date and time, method and path on two lines).
+- **API reference** (`/settings/api-apps/reference`, `ApiReferencePage`): drawn from `/api/v1/openapi.json` fetched with the person's session, so it shows the organization's modules and fields. Base URL, token endpoint and authorization page from the document; search and section filter kept in the address (`?q=`, `?tag=`); each operation opens to show what it needs, its parameters, request body fields (required marked), responses and a JSON example of the request and response with *Copy as curl*. Record endpoints appear once, as `/{module}/…`, in a *Records* section whose module picker (kept as `?module=`) sets the fields and examples. `code` spans in descriptions render as code. Linked from the API apps page and each app's quick start.
+- **Types and hooks:** `ApiUsage`; `useAppUsage` (`['api-apps', 'usage', id]`), `useOpenApi` (`['openapi']`) and the `OpenApiDocument` types it reads.
+- **Tests:** `phase12.test.tsx`. 92 tests across 15 files.
+
 ## Phase 11: Access on behalf of users (2026-12-13)
 
 Delivers the web side of API-7 and API-9, and completes API-1 and API-8 (RifCRM v2, `../docs/spec-v2.md`).

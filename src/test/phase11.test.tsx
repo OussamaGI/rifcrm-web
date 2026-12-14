@@ -58,6 +58,7 @@ vi.mock('../api/client', async (importOriginal) => {
         if (url === '/api-apps/p1/grants') {
           return { data: { data: [{ id: 'g1', user: { id: 'u2', firstName: 'Rae', lastName: 'Rep', email: 'rae@acme.test', status: 'ACTIVE' }, scopes: ['leads:*'], createdAt: '2026-12-13T10:00:00Z', lastUsedAt: null }] } };
         }
+        if (url.endsWith('/usage')) return { data: { days: [], total: 0, errors: 0, errorRate: null, lastUsedAt: null, recent: [] } };
         if (url === '/roles') return { data: { data: [{ id: 'r2', name: 'sales_rep', displayName: 'Sales Rep', permissions: [] }] } };
         if (url === '/organization') return { data: { id: 'o1', name: 'Acme', apiEnabled: true } };
         if (url.startsWith('/oauth/authorize')) {
