@@ -34,6 +34,7 @@ const ReportViewPage = lazy(() => import('./pages/reports/custom/ReportViewPage'
 const CustomDashboardPage = lazy(() => import('./pages/dashboards/DashboardPage').then((m) => ({ default: m.DashboardPage })));
 const WidgetRecordsPage = lazy(() => import('./pages/dashboards/WidgetRecordsPage').then((m) => ({ default: m.WidgetRecordsPage })));
 const ReportsPage = lazy(() => import('./pages/reports/ReportsPage').then((m) => ({ default: m.ReportsPage })));
+const AuthorizePage = lazy(() => import('./pages/oauth/AuthorizePage').then((m) => ({ default: m.AuthorizePage })));
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 
 export function App() {
@@ -51,6 +52,8 @@ export function App() {
       <Route path="/accept-invite" element={<AcceptInvitePage />} />
 
       <Route element={<RequireAuth />}>
+        {/* The consent page of API apps (API-7) stands alone, like the sign-in pages. */}
+        <Route path="/oauth/authorize" element={<AuthorizePage />} />
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
           <Route path="profile" element={<ProfilePage />} />

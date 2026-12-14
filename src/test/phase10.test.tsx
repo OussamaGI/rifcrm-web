@@ -17,12 +17,12 @@ const CATALOG: ScopeResource[] = [
 
 const APP: ApiApp = {
   id: 'a1', orgId: 'o1', name: 'ERP sync', description: 'Nightly sync', type: 'server', clientId: 'rfc_client123', active: true,
-  scopes: ['leads:*', 'modules:read'], redirectUris: [], rateLimit: 600, appUserId: 'au1', createdById: 'u1',
+  scopes: ['leads:*', 'modules:read'], redirectUris: [], allowedOrigins: [], rateLimit: 600, appUserId: 'au1', createdById: 'u1',
   createdBy: { id: 'u1', firstName: 'Mo', lastName: 'Test', email: 'mo@example.com' } as ApiApp['createdBy'],
   appUser: { id: 'au1', firstName: 'ERP sync', lastName: 'API app', status: 'ACTIVE' },
   role: { id: 'r2', name: 'sales_rep', displayName: 'Sales Rep' },
   secrets: [{ id: 's1', hint: 'Ab9z', createdAt: '2026-12-10T10:00:00Z', lastUsedAt: null }],
-  activeTokens: 2, lastUsedAt: '2026-12-11T09:00:00Z', createdAt: '2026-12-10T10:00:00Z', updatedAt: '2026-12-10T10:00:00Z',
+  activeTokens: 2, grantCount: 0, lastUsedAt: '2026-12-11T09:00:00Z', createdAt: '2026-12-10T10:00:00Z', updatedAt: '2026-12-10T10:00:00Z',
 };
 
 const mock = vi.hoisted(() => ({
@@ -143,7 +143,7 @@ describe('API apps', () => {
     await userEvent.click(create);
 
     const post = mock.calls.find((c) => c.method === 'post' && c.url === '/api-apps');
-    expect(post?.body).toEqual({ name: 'ERP sync', description: null, roleId: 'r2', rateLimit: 600, scopes: ['leads:*', 'modules:read'] });
+    expect(post?.body).toEqual({ name: 'ERP sync', description: null, type: 'server', roleId: 'r2', rateLimit: 600, redirectUris: [], scopes: ['leads:*', 'modules:read'] });
 
     const secret = await screen.findByRole('dialog', { name: 'ERP sync is ready' });
     expect(within(secret).getByText('rfs_onlyonce')).toBeInTheDocument();

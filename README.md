@@ -28,7 +28,8 @@ src/
   components/   layout, dialogs, avatars, password field and checklist, toasts
   pages/auth/   login, register, verify email, forgot/reset password, accept invite
   pages/settings/ Settings page (/settings) and the list of administration sections (sections.tsx)
-  pages/admin/apiApps/ API apps list and page, app dialog, scope picker, one-time secret dialog (Phase 10)
+  pages/admin/apiApps/ API apps list and page, app dialog, scope picker, one-time secret dialog (Phases 10–11)
+  pages/oauth/  consent page for apps acting for a person (Phase 11)
   pages/admin/  users, roles & permission matrix, reporting hierarchy, organization, audit log, module builder
   pages/automation/ workflows, saved actions, email templates
   utils/        permission matching, validation schemas
@@ -97,13 +98,16 @@ Module pages are generated from the metadata returned by `GET /api/v1/modules`. 
 - **Field updates and Email notifications tabs** (`SavedActions.tsx`): reusable actions shared by a module's workflows, edited in `SavedActionDialog` with the editors from `ActionEditors.tsx`.
 - **Email templates tab:** a template dialog with merge-field insertion and a live API-rendered preview in a sandboxed iframe.
 
-## API apps (Phase 10)
+## API apps (Phases 10 and 11)
 
 *Settings → Integrations → API apps* (`/settings/api-apps`, needs `api_apps:read`) lets admins connect other software to the REST API (RifCRM v2, `../docs/spec-v2.md`). The code is in `src/pages/admin/apiApps/` and the hooks in `src/api/apiApps.ts`.
 
 - **List:** each app's status, role, scopes and last use. A warning shows when API access is turned off for the organization.
 - **New app** (`ApiAppDialog`): name, description, role, requests per minute and scopes (`ScopePicker`: one row per resource and module, *Full access* for `*`). The client ID and secret are then shown once (`SecretDialog`, with copy buttons).
 - **App page** (`/settings/api-apps/:id`): Active switch and active token count; client ID, token endpoint and secrets (new secret up to 2, revoke); role, app user, rate limit and scopes; last use, a link to the app's audit entries and *Revoke all tokens*; a `curl` quick start; *Delete app*.
+- **Types** (Phase 11): *Server* apps act as their app user and, with redirect URIs, for people who approve them; *Browser / mobile* apps have no secret or role, act only for people, and list redirect URIs and allowed origins. The app page adds a *Sign-in* card and *People who approved it* (revoke one person's access).
+- **Consent page** (`/oauth/authorize`, Phase 11): where apps send people. After sign-in it shows the app, the requested access in plain words and *Allow* / *Deny*, then sends the browser back to the app. Access approved before is not asked again.
+- **Profile → Connected apps** (Phase 11): the apps a person approved, with *Remove*.
 - **Elsewhere:** *Settings → Organization* has the *API access* switch; app users carry an *App* label in *Users* and link to their app instead of the actions menu; the audit log shows *via \<app\>* and filters by app (`?appId=`).
 
 ## Security headers

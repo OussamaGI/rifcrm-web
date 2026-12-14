@@ -2,6 +2,19 @@
 
 One section per phase, newest first. Requirements are in `../AGENTS.md` and the structure in `README.md`.
 
+## Phase 11: Access on behalf of users (2026-12-13)
+
+Delivers the web side of API-7 and API-9, and completes API-1 and API-8 (RifCRM v2, `../docs/spec-v2.md`).
+
+- **Consent page** (`/oauth/authorize`, `pages/oauth/AuthorizePage.tsx`): stands alone like the sign-in pages, behind sign-in. Shows the app, the organization and the signed-in person (*Not you?* signs out), the requested access in plain words with what the person can't do themselves, and *Allow* / *Deny*. Access approved before returns to the app at once. A bad client or redirect URI shows an error on the page; other errors offer *Back to \<app\>*. Leaving the page goes through `pages/oauth/leave.ts`, so tests can mock it.
+- **Profile → Connected apps** (`ConnectedAppsCard`): the apps the person approved, their access and last use, with *Remove*.
+- **App types:** the *New app* dialog asks for *Server* or *Browser / mobile*. Browser / mobile apps have no role and no secret (no secret dialog: the app page opens directly) and need a redirect URI; they can list allowed origins. Redirect URIs and origins are checked as the API does (`addressProblem` in `apiApps/helpers.ts`).
+- **App page:** the type, the authorization page address, a *Sign-in* card (redirect URIs, allowed origins), *People who approved it* with *Revoke*, and quick-start requests for the flows the app uses. Browser / mobile apps show no secrets section.
+- **List:** *Type* and *Acts as* columns (itself with its role, and/or the people who approve it, with their number).
+- **Fixes:** signing in now returns to the page that asked for it, such as the consent page (`GuestOnly` redirected to `/` first); page header buttons no longer wrap next to a long subtitle.
+- **Types and hooks:** `ApiApp.allowedOrigins` and `grantCount`, `AccessLine`, `AppGrant`, `ConnectedApp`, `AuthorizeRequest`; hooks for grants, connected apps and the consent request (keys `['api-apps', 'grants', id]`, `['connected-apps']`, `['oauth', 'authorize', search]`).
+- **Tests:** `phase11.test.tsx`. 86 tests across 14 files.
+
 ## Phase 10: API apps (2026-12-12)
 
 Delivers the web side of API-1 to API-5, API-13 and API-14 (RifCRM v2, `../docs/spec-v2.md`).

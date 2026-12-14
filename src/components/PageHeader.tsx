@@ -10,7 +10,8 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
         </Typography>
         {subtitle && <Typography color="text.secondary">{subtitle}</Typography>}
       </Box>
-      {actions && <Stack direction="row" spacing={1}>{actions}</Stack>}
+      {/* Buttons keep their size; a long subtitle wraps instead. */}
+      {actions && <Stack direction="row" spacing={1} sx={{ flexShrink: 0 }}>{actions}</Stack>}
     </Stack>
   );
 }

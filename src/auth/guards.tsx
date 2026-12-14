@@ -24,8 +24,11 @@ export function RequireAuth() {
 /** Routes only for signed-out visitors (login, register, ...). */
 export function GuestOnly() {
   const { user, initializing } = useAuth();
+  const location = useLocation();
   if (initializing) return <FullPageSpinner />;
-  if (user) return <Navigate to="/" replace />;
+  // Signing in re-renders this guard first: send people back to the page they
+  // came from (set by RequireAuth), such as an app's consent page.
+  if (user) return <Navigate to={(location.state as { from?: string } | null)?.from ?? '/'} replace />;
   return <Outlet />;
 }
 

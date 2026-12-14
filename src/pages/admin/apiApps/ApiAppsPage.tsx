@@ -11,7 +11,7 @@ import type { ApiAppWithSecret } from '../../../api/types';
 import { useAuth } from '../../../auth/AuthContext';
 import { PageHeader } from '../../../components/PageHeader';
 import { ApiAppDialog } from './ApiAppDialog';
-import { describeScopes, formatWhen } from './helpers';
+import { describeScopes, formatWhen, TYPE_LABELS } from './helpers';
 import { SecretDialog } from './SecretDialog';
 
 /** /settings/api-apps: the organization's API apps (API-1). */
@@ -28,7 +28,7 @@ export function ApiAppsPage() {
     <>
       <PageHeader
         title="API apps"
-        subtitle="Let other software, such as your ERP or a data warehouse, use your CRM data through the REST API."
+        subtitle="Let other software use your CRM data through the REST API: your ERP or a data warehouse acting on its own, or apps that people approve to act for them."
         actions={can('api_apps:create') && (
           <Button variant="contained" startIcon={<Add />} onClick={() => setCreating(true)}>New app</Button>
         )}
@@ -46,7 +46,7 @@ export function ApiAppsPage() {
           <Box sx={{ p: 4, textAlign: 'center' }}>
             <Typography sx={{ fontWeight: 600 }}>No API apps yet</Typography>
             <Typography variant="body2" color="text.secondary">
-              Create an app to get a client ID and secret. Other software uses them to get access tokens.
+              Create an app to get a client ID. Other software uses it to get access tokens.
             </Typography>
           </Box>
         )}
@@ -57,7 +57,8 @@ export function ApiAppsPage() {
                 <TableRow>
                   <TableCell>Name</TableCell>
                   <TableCell>Status</TableCell>
-                  <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>Role</TableCell>
+                  <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>Type</TableCell>
+                  <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>Acts as</TableCell>
                   <TableCell sx={{ display: { xs: 'none', lg: 'table-cell' } }}>Scopes</TableCell>
                   <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>Last used</TableCell>
                 </TableRow>
@@ -74,7 +75,12 @@ export function ApiAppsPage() {
                       <TableCell>
                         <Chip size="small" label={a.active ? 'Active' : 'Disabled'} color={a.active ? 'success' : 'default'} variant="outlined" />
                       </TableCell>
-                      <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>{a.role?.displayName ?? '—'}</TableCell>
+                      <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, whiteSpace: 'nowrap' }}>{TYPE_LABELS[a.type]}</TableCell>
+                      <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>
+                        {a.role ? `Itself (${a.role.displayName})` : ''}
+                        {a.role && a.redirectUris.length > 0 ? ', or ' : ''}
+                        {a.redirectUris.length > 0 && `${a.role ? 'p' : 'P'}eople who approve it (${a.grantCount})`}
+                      </TableCell>
                       <TableCell sx={{ display: { xs: 'none', lg: 'table-cell' }, maxWidth: 360 }}>
                         <Typography variant="body2" sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={summary.join('\n')}>
                           {summary.slice(0, 2).join(' · ')}{summary.length > 2 ? ` · +${summary.length - 2} more` : ''}
@@ -95,10 +101,12 @@ export function ApiAppsPage() {
         onClose={() => setCreating(false)}
         onCreated={(app) => {
           setCreating(false);
-          setCreated(app);
+          // A browser / mobile app has no secret to show: open it straight away.
+          if (app.secret) setCreated(app);
+          else navigate(`/settings/api-apps/${app.id}`);
         }}
       />
-      {created && (
+      {created?.secret && (
         <SecretDialog
           open
           title={`${created.name} is ready`}

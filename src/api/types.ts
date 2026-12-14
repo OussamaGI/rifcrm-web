@@ -652,8 +652,12 @@ export interface ApiApp {
   clientId: string;
   active: boolean;
   scopes: string[];
+  /** Where people are sent back after approving the app (authorization code flow). */
   redirectUris: string[];
+  /** Browser / mobile apps: origins that may call the API with the app's tokens. */
+  allowedOrigins: string[];
   rateLimit: number;
+  /** Server apps only; browser / mobile apps act only for the people who approve them. */
   appUserId: string | null;
   createdById: string | null;
   createdBy: UserRef | null;
@@ -661,14 +665,16 @@ export interface ApiApp {
   role: RoleRef | null;
   secrets: ApiAppSecret[];
   activeTokens: number;
+  /** People who approved the app. */
+  grantCount: number;
   lastUsedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
 
-/** Returned once, when an app or a secret is created. */
+/** Returned once, when an app or a secret is created. Browser / mobile apps have no secret. */
 export interface ApiAppWithSecret extends ApiApp {
-  secret: string;
+  secret?: string;
 }
 
 export interface NewSecret extends ApiAppSecret {
@@ -681,3 +687,42 @@ export interface ScopeResource {
   group: 'system' | 'crm' | 'custom';
   actions: string[];
 }
+
+/** One line of access in plain words, e.g. { label: 'Leads', detail: 'view and edit' }. */
+export interface AccessLine {
+  label: string;
+  detail: string;
+  /** Actions the person doesn't have themselves, so the app won't get them either. */
+  missing: string[];
+}
+
+/** A person's approval of an API app, as admins see it. */
+export interface AppGrant {
+  id: string;
+  user: { id: string; firstName: string; lastName: string; email: string; status: UserStatus };
+  scopes: string[];
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+/** Profile → Connected apps. */
+export interface ConnectedApp {
+  id: string;
+  app: { id: string; name: string; description: string | null; type: 'server' | 'public' };
+  scopes: string[];
+  access: AccessLine[];
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
+/** GET /oauth/authorize: what the consent page shows. */
+export type AuthorizeRequest =
+  | {
+      status: 'consent';
+      app: { name: string; description: string | null; type: 'server' | 'public' };
+      organization: { name: string };
+      scopes: string[];
+      access: AccessLine[];
+      alreadyApproved: boolean;
+    }
+  | { status: 'error'; app: { name: string }; error: string; description: string; redirectTo: string };

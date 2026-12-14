@@ -5,6 +5,7 @@ import * as yup from 'yup';
 import { Alert, Autocomplete, Box, Button, Card, CardContent, Chip, FormControlLabel, Stack, Switch, TextField, Typography } from '@mui/material';
 import { api, errorMessage } from '../api/client';
 import { useAuth } from '../auth/AuthContext';
+import { ConnectedAppsCard } from './ConnectedAppsCard';
 import { PageHeader } from '../components/PageHeader';
 import { PasswordChecklist, PasswordField } from '../components/PasswordField';
 import { UserAvatar } from '../components/UserAvatar';
@@ -194,6 +195,8 @@ export function ProfilePage() {
             </Stack>
           </CardContent>
         </Card>
+
+        <ConnectedAppsCard />
       </Stack>
     </>
   );
