@@ -21,6 +21,7 @@ const AuditLogPage = lazy(() => import('./pages/admin/AuditLogPage').then((m) =>
 const ModulesPage = lazy(() => import('./pages/admin/modules/ModulesPage').then((m) => ({ default: m.ModulesPage })));
 const AutomationPage = lazy(() => import('./pages/automation/AutomationPage').then((m) => ({ default: m.AutomationPage })));
 const WorkflowEditorPage = lazy(() => import('./pages/automation/WorkflowEditorPage').then((m) => ({ default: m.WorkflowEditorPage })));
+const FunctionPage = lazy(() => import('./pages/automation/FunctionPage').then((m) => ({ default: m.FunctionPage })));
 const SettingsPage = lazy(() => import('./pages/settings/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const SettingsSectionLayout = lazy(() => import('./pages/settings/SettingsPage').then((m) => ({ default: m.SettingsSectionLayout })));
 const ApiAppsPage = lazy(() => import('./pages/admin/apiApps/ApiAppsPage').then((m) => ({ default: m.ApiAppsPage })));
@@ -86,6 +87,7 @@ export function App() {
               <Route path="modules/:name" element={<RequirePermission permission="modules:read"><ModuleBuilderPage /></RequirePermission>} />
               <Route path="automation" element={<RequirePermission permission="automation:read"><AutomationPage /></RequirePermission>} />
               <Route path="automation/workflows/:id" element={<RequirePermission permission="automation:read"><WorkflowEditorPage /></RequirePermission>} />
+              <Route path="automation/functions/:id" element={<RequirePermission permission="functions:read"><FunctionPage /></RequirePermission>} />
               <Route path="api-apps" element={<RequirePermission permission="api_apps:read"><ApiAppsPage /></RequirePermission>} />
               <Route path="api-apps/reference" element={<RequirePermission permission="api_apps:read"><ApiReferencePage /></RequirePermission>} />
               <Route path="webhooks" element={<RequirePermission permission="webhooks:read"><WebhooksPage /></RequirePermission>} />

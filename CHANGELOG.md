@@ -2,6 +2,17 @@
 
 One section per phase, newest first. Requirements are in `../AGENTS.md` and the structure in `README.md`.
 
+## Phase 18: Functions (2026-12-16)
+
+The web side of FN-1 to FN-11 (RifCRM v3, `../docs/spec-v3.md`).
+
+- **Functions tab** under *Settings → Automation* (`functions:read`): each function's module, version (and whether the draft changed), last run, failures in 24 hours and status; *New function* (Admins) with label, name, module and description.
+- **Function page** (`/settings/automation/functions/:id`, `FunctionPage`): *Code* (the Monaco editor with autocomplete from `GET /functions/types`, *Save draft*, and a test panel: a record of the module or JSON input, a one-time warning when the function may make outside requests, and the run's result, log and calls, simulated writes marked); *Settings* (label, description, module, allowed domains, secrets, the workflows using it, delete); *Versions* (code, note, *Restore as draft*); *Runs* (filters, pagination and the open run in the address). The header has the *On* switch and *Publish* (with a note). Read-only without the Admin role.
+- **Workflows:** a *Run a function* action (published functions of the module, *Apply the updates it returns*); the run history links to the function's run; the workflow test explains that functions aren't run.
+- **Organization page:** a *Functions* switch. **Notifications:** the `function.disabled` type.
+- **Code editor** (`components/CodeEditor.tsx`): Monaco 0.58 with local workers (`monaco-editor`, `@monaco-editor/react`), lazy-loaded; `dompurify` pinned to 3.5.1 through `overrides` for a clean audit. Checked under the production CSP.
+- **Tests:** `phase18.test.tsx`. 118 tests across 18 files.
+
 ## Phase 14: Client SDKs in the web app (2026-12-16)
 
 The web side of SDK-9 (RifCRM v2, `../docs/spec-v2.md` §14).

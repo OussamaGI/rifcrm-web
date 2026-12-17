@@ -76,6 +76,8 @@ export interface Organization {
   userCount: number;
   /** API apps can call the API (Phase 10). */
   apiEnabled: boolean;
+  /** Off stops every function of the organization (FN-11). */
+  functionsEnabled: boolean;
   createdAt: string;
 }
 
@@ -280,7 +282,7 @@ export interface ConvertLeadResult {
 
 export interface AppNotification {
   id: string;
-  type: 'record.assigned' | 'record.reminder';
+  type: 'record.assigned' | 'record.reminder' | 'function.disabled';
   title: string;
   body: string | null;
   link: string | null;
@@ -388,8 +390,11 @@ export type SavedActionType = 'field_update' | 'email';
 
 export type CreateRecordAction = { type: 'create_record'; module: string; mappings: MappingDef[]; owner: { mode: 'record_owner' | 'user'; userId?: string }; linkField?: string | null };
 
-/** A workflow step: a saved field update or email notification (by id), or a record to create. */
-export type WorkflowAction = { type: SavedActionType; actionId: string } | CreateRecordAction;
+/** Runs a function (FN-9); `applyUpdates` sets the fields it returns in `updates` on the record. */
+export type FunctionAction = { type: 'function'; functionId: string; applyUpdates: boolean };
+
+/** A workflow step: a saved field update or email notification (by id), a record to create, or a function to run. */
+export type WorkflowAction = { type: SavedActionType; actionId: string } | CreateRecordAction | FunctionAction;
 
 /** A reusable field update or email notification, shared by the module's workflows. */
 export type SavedAction = {
@@ -430,6 +435,8 @@ export interface ActionResult {
   message: string;
   recordId?: string;
   module?: string;
+  /** function: its run, in the function's run history. */
+  functionRunId?: string;
 }
 
 export interface WorkflowRun {
@@ -460,6 +467,8 @@ export interface WorkflowTestResult {
     module?: string;
     moduleName?: string;
     values?: { field: string; label: string; value: unknown }[];
+    /** function: what would happen (functions are not run by a workflow test). */
+    message?: string;
   }[];
 }
 
@@ -805,3 +814,88 @@ export interface WebhookDelivery {
   deliveredAt: string | null;
   createdAt: string;
 }
+
+// ── Functions (v3, Phase 18) ──────────────────────────────────────────────
+
+export type FunctionRunStatus = 'running' | 'done' | 'failed' | 'timed_out' | 'limited' | 'skipped';
+
+/** A function (FN-1): JavaScript run in a sandbox with the Admin role. */
+export interface CrmFunction {
+  id: string;
+  name: string;
+  label: string;
+  description: string | null;
+  module: string | null;
+  moduleLabel: string | null;
+  active: boolean;
+  publishedVersion: number | null;
+  publishedAt: string | null;
+  /** The draft differs from the published version (or nothing is published yet). */
+  hasDraftChanges: boolean;
+  userId: string | null;
+  consecutiveFailures: number;
+  createdAt: string;
+  updatedAt: string;
+  /** List only. */
+  lastRun?: { id: string; status: FunctionRunStatus; startedAt: string; error: string | null } | null;
+  failedLast24h?: number;
+}
+
+export interface CrmFunctionDetail extends CrmFunction {
+  draftCode: string;
+  draftDomains: string[];
+  publishedDomains: string[];
+  /** Names only: values are never returned. */
+  secrets: { name: string; updatedAt: string }[];
+  usedBy: { id: string; name: string; isActive: boolean }[];
+}
+
+export interface FunctionVersion {
+  version: number;
+  code: string;
+  domains: string[];
+  note: string | null;
+  createdAt: string;
+  publishedBy: { id: string; firstName: string; lastName: string } | null;
+}
+
+/** One CRM or outside call of a run. */
+export interface FunctionCall {
+  kind: 'crm' | 'http';
+  op: string;
+  module?: string;
+  id?: string;
+  /** Test runs: a write that was checked but not saved. */
+  simulated?: boolean;
+  method?: string;
+  host?: string;
+  path?: string;
+  status?: number;
+  error?: string;
+  durationMs: number;
+}
+
+export interface FunctionRun {
+  id: string;
+  functionId: string;
+  version: number | null;
+  trigger: 'workflow' | 'test';
+  test: boolean;
+  workflowId: string | null;
+  workflowRunId: string | null;
+  recordId: string | null;
+  module: string | null;
+  status: FunctionRunStatus;
+  startedAt: string;
+  finishedAt: string | null;
+  durationMs: number | null;
+  crmCalls: number;
+  httpCalls: number;
+  log: { level: 'info' | 'warn' | 'error'; message: string; at: string }[];
+  calls: FunctionCall[];
+  input: Record<string, unknown> | null;
+  result: unknown;
+  error: string | null;
+  errorLine: number | null;
+}
+

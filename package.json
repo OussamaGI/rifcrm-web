@@ -17,10 +17,12 @@
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@hookform/resolvers": "^7.0.9",
+    "@monaco-editor/react": "^4.7.0",
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
     "@tanstack/react-query": "^5.108.4",
     "axios": "^1.21.1",
+    "monaco-editor": "^0.58.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "react-hook-form": "^7.92.0",
@@ -39,5 +41,8 @@
     "typescript": "~5.9",
     "vite": "^6.4.6",
     "vitest": "^3.2.7"
+  },
+  "overrides": {
+    "dompurify": "^3.5.1"
   }
 }

@@ -37,7 +37,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     title: 'Customization',
     sections: [
       { path: 'modules', label: 'Modules & Fields', description: 'Add modules and fields, and design layouts.', icon: <WidgetsOutlined />, permission: 'modules:read' },
-      { path: 'automation', label: 'Automation', description: 'Workflows, field updates, email notifications and templates.', icon: <AutoModeOutlined />, permission: 'automation:read' },
+      { path: 'automation', label: 'Automation', description: 'Workflows, field updates, email notifications, templates and functions.', icon: <AutoModeOutlined />, permission: 'automation:read' },
     ],
   },
   {

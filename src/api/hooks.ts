@@ -139,7 +139,7 @@ export const useOrganization = () =>
 
 export const useUpdateOrganization = () => {
   const invalidate = useInvalidate('organization');
-  return useMutation({ mutationFn: (p: { name?: string; apiEnabled?: boolean }) => api.patch<Organization>('/organization', p).then((r) => r.data), onSuccess: invalidate });
+  return useMutation({ mutationFn: (p: { name?: string; apiEnabled?: boolean; functionsEnabled?: boolean }) => api.patch<Organization>('/organization', p).then((r) => r.data), onSuccess: invalidate });
 };
 
 export const useAuditLogs = (params: { page: number; limit: number; action?: string; entityType?: string; appId?: string }) =>

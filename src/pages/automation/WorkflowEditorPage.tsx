@@ -14,6 +14,7 @@ import EditNoteOutlined from '@mui/icons-material/EditNoteOutlined';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import MailOutline from '@mui/icons-material/MailOutlined';
 import PostAddOutlined from '@mui/icons-material/PostAddOutlined';
+import CodeOutlined from '@mui/icons-material/CodeOutlined';
 import { testWorkflow, useDeleteWorkflow, useSaveWorkflow, useWorkflow, useWorkflowRuns } from '../../api/automation';
 import { errorDetails, errorMessage } from '../../api/client';
 import { useModules } from '../../api/records';
@@ -27,6 +28,7 @@ import { draftToFilter, emptyDraft, filterToDraft, type FilterDraft } from '../.
 import { formatDateTime } from '../../crm/fields';
 import { ReferenceInput } from '../../crm/ReferenceInput';
 import { CreateRecordEditor } from './ActionEditors';
+import { FunctionActionEditor } from './FunctionActionEditor';
 import { SavedActionPicker } from './SavedActions';
 import { ACTION_LABELS, DATE_TYPES, SAVED_LABELS, STATUS_COLOR, STATUS_LABEL, describeTrigger } from './helpers';
 
@@ -36,7 +38,7 @@ const EVENTS: { value: RecordEvent; label: string }[] = [
   { value: 'update', label: 'Updated' },
   { value: 'delete', label: 'Deleted' },
 ];
-const ACTION_ICONS = { field_update: <EditNoteOutlined fontSize="small" />, email: <MailOutline fontSize="small" />, create_record: <PostAddOutlined fontSize="small" /> };
+const ACTION_ICONS = { field_update: <EditNoteOutlined fontSize="small" />, email: <MailOutline fontSize="small" />, create_record: <PostAddOutlined fontSize="small" />, function: <CodeOutlined fontSize="small" /> };
 
 interface Draft {
   name: string;
@@ -63,6 +65,7 @@ function toDraft(w: Workflow | undefined, modules: ModuleDef[]): Draft {
 }
 
 function newAction(type: WorkflowAction['type']): WorkflowAction & { key: number } {
+  if (type === 'function') return { type, functionId: '', applyUpdates: true, key: ++seq };
   if (type !== 'create_record') return { type, actionId: '', key: ++seq };
   return { type, module: '', mappings: [], owner: { mode: 'record_owner' }, linkField: null, key: ++seq };
 }
@@ -129,6 +132,12 @@ function RunHistory({ workflow }: { workflow: Workflow }) {
   const [status, setStatus] = useState('');
   const [open, setOpen] = useState<string | null>(null);
   const runs = useWorkflowRuns(workflow.id, page, status || undefined);
+  const { can } = useAuth();
+  // The function a step ran, to link to its run.
+  const functionOf = (index: number) => {
+    const step = workflow.actions[index];
+    return step?.type === 'function' ? step.functionId : null;
+  };
   return (
     <Card variant="outlined">
       <Stack direction="row" spacing={2} sx={{ p: 2, alignItems: 'center' }}>
@@ -176,6 +185,9 @@ function RunHistory({ workflow }: { workflow: Workflow }) {
                             <Chip size="small" variant="outlined" color={STATUS_COLOR[a.status]} label={STATUS_LABEL[a.status]} sx={{ mr: 1 }} />
                             {ACTION_LABELS[a.type]}{a.name ? ` “${a.name}”` : ''}: {a.message}
                             {a.recordId && a.module && <> · <Link component={RouterLink} to={`/${a.module}/${a.recordId}`}>open</Link></>}
+                            {a.functionRunId && functionOf(a.index) && can('functions:read') && (
+                              <> · <Link component={RouterLink} to={`/settings/automation/functions/${functionOf(a.index)}?tab=runs&run=${a.functionRunId}`}>function run</Link></>
+                            )}
                           </Typography>
                         ))}
                         {!r.results.length && !r.message && <Typography variant="body2" color="text.secondary">Waiting to run.</Typography>}
@@ -233,6 +245,7 @@ function TestPanel({ workflow, module }: { workflow: Workflow; module: ModuleDef
                 <Box key={a.index}>
                   <Typography variant="subtitle2">{a.index + 1}. {ACTION_LABELS[a.type]}{a.name ? ` “${a.name}”` : ''}</Typography>
                   {a.error && <Typography color="error" variant="body2">{a.error}</Typography>}
+                  {a.message && <Typography variant="body2" color="text.secondary">{a.message}</Typography>}
                   {a.changes?.map((c) => <Typography key={c.field} variant="body2">{c.label}: {show(c.from)} → <strong>{show(c.to)}</strong></Typography>)}
                   {a.email && (
                     <Box>
@@ -299,7 +312,7 @@ export function WorkflowEditorPage() {
       ...(!draft.module ? ['Choose a module'] : []),
       ...(filters.some((f) => !f) ? ['Complete or remove each criterion'] : []),
       ...(!draft.actions.length ? ['Add at least one action'] : []),
-      ...draft.actions.flatMap((a, i) => (a.type !== 'create_record' && !a.actionId ? [`Action ${i + 1}: choose a ${SAVED_LABELS[a.type].one}`] : [])),
+      ...draft.actions.flatMap((a, i) => (a.type === 'function' ? (a.functionId ? [] : [`Action ${i + 1}: choose a function`]) : a.type !== 'create_record' && !a.actionId ? [`Action ${i + 1}: choose a ${SAVED_LABELS[a.type].one}`] : [])),
     ];
     setErrors(problems);
     if (problems.length) return;
@@ -388,7 +401,11 @@ export function WorkflowEditorPage() {
                       <IconButton size="small" aria-label={`Remove action ${i + 1}`} onClick={() => set({ actions: draft.actions.filter((x) => x.key !== a.key) })}><DeleteOutline fontSize="small" /></IconButton>
                     </Stack>
                     <CardContent>
-                      {a.type !== 'create_record' && (
+                      {a.type === 'function' && (
+                        <FunctionActionEditor n={i + 1} module={module} action={a} onChange={(x) => setAction(a.key, x)}
+                          deleteOnly={draft.trigger.type === 'record' && draft.trigger.events.length === 1 && draft.trigger.events[0] === 'delete'} />
+                      )}
+                      {a.type !== 'create_record' && a.type !== 'function' && (
                         <SavedActionPicker type={a.type} module={module} modules={modules.data ?? []} value={a.actionId} onChange={(actionId) => setAction(a.key, { type: a.type, actionId })} />
                       )}
                       {a.type === 'create_record' && <CreateRecordEditor n={i + 1} module={module} modules={modules.data ?? []} action={a} onChange={(x) => setAction(a.key, x)} />}
@@ -401,7 +418,7 @@ export function WorkflowEditorPage() {
                 <Box>
                   <Button variant="outlined" startIcon={<Add />} disabled={draft.actions.length >= MAX_ACTIONS} onClick={(e) => setAddMenu(e.currentTarget)}>Add action</Button>
                   <Menu anchorEl={addMenu} open={!!addMenu} onClose={() => setAddMenu(null)}>
-                    {(Object.keys(ACTION_LABELS) as WorkflowAction['type'][]).map((t) => (
+                    {(Object.keys(ACTION_LABELS) as WorkflowAction['type'][]).filter((t) => t !== 'function' || can('functions:read')).map((t) => (
                       <MenuItem key={t} disabled={t === 'field_update' && draft.trigger.type === 'record' && draft.trigger.events.length === 1 && draft.trigger.events[0] === 'delete'}
                         onClick={() => { set({ actions: [...draft.actions, newAction(t)] }); setAddMenu(null); }}>
                         <ListItemIcon>{ACTION_ICONS[t]}</ListItemIcon>{ACTION_LABELS[t]}

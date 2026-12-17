@@ -24,6 +24,15 @@ export function OrganizationPage() {
     }
   };
 
+  const setFunctions = async (functionsEnabled: boolean) => {
+    try {
+      await update.mutateAsync({ functionsEnabled });
+      notify(functionsEnabled ? 'Functions turned on' : 'Functions turned off');
+    } catch (err) {
+      notify(errorMessage(err), 'error');
+    }
+  };
+
   const save = async () => {
     try {
       await update.mutateAsync({ name: name.trim() });
@@ -77,6 +86,22 @@ export function OrganizationPage() {
             <FormControlLabel
               control={<Switch checked={org.data.apiEnabled} disabled={update.isPending} onChange={(e) => setApi(e.target.checked)} />}
               label={org.data.apiEnabled ? 'On' : 'Off'}
+            />
+          </CardContent>
+        </Card>
+      )}
+      {org.data && (
+        <Card variant="outlined" sx={{ maxWidth: 640, mt: 2 }}>
+          <CardContent>
+            <Typography variant="h6" component="h2">Functions</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              Lets workflows run your functions. Turning it off stops every function at once: their runs are skipped until you turn it back on.
+              {can('functions:read') && <> Manage them in <Link component={RouterLink} to="/settings/automation?tab=functions">Automation → Functions</Link>.</>}
+            </Typography>
+            <FormControlLabel
+              control={<Switch checked={org.data.functionsEnabled} disabled={update.isPending} onChange={(e) => setFunctions(e.target.checked)} />}
+              label={org.data.functionsEnabled ? 'On' : 'Off'}
+              slotProps={{ typography: { component: 'span' } }}
             />
           </CardContent>
         </Card>

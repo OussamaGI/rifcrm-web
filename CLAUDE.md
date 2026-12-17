@@ -4,9 +4,9 @@ React 19, TypeScript, Vite 6, MUI 9, TanStack Query 5, React Hook Form + Yup, Ax
 
 ## Current status
 
-- **Phases 1 to 14 are done.** This covers auth and admin pages, metadata-driven module pages, the module builder, reports, the notification bell, dashboard widgets, the mobile pass, filter by field, list views and custom layouts (Phase 5), the automation pages with reusable field updates and email notifications (Phase 6), the Settings page behind the top-bar gear (Phase 7), custom reports with relative date filters (Phase 8), custom dashboards with eleven widget types and drill-down (Phase 9), the API apps pages of RifCRM v2 (Phase 10), the consent page, connected apps and browser / mobile apps (Phase 11), app usage and the API reference page (Phase 12), and webhooks: general ones and those of server apps, with criteria, custom parameters, custom headers and a delivery log (Phase 13). Phase 14 added SDK code to each app's quick start and an SDK section to the API reference. See `CHANGELOG.md`.
-- **Tests:** 108 passing across 17 files. The build succeeds with a CSP meta tag.
-- **Next:** Phase 15 (`../AGENTS.md` §15): the Python SDK; when it ships, mark it available in `pages/admin/apiApps/sdks.tsx` and add its quick start code.
+- **Phases 1 to 14 and 18 are done.** This covers auth and admin pages, metadata-driven module pages, the module builder, reports, the notification bell, dashboard widgets, the mobile pass, filter by field, list views and custom layouts (Phase 5), the automation pages with reusable field updates and email notifications (Phase 6), the Settings page behind the top-bar gear (Phase 7), custom reports with relative date filters (Phase 8), custom dashboards with eleven widget types and drill-down (Phase 9), the API apps pages of RifCRM v2 (Phase 10), the consent page, connected apps and browser / mobile apps (Phase 11), app usage and the API reference page (Phase 12), and webhooks: general ones and those of server apps, with criteria, custom parameters, custom headers and a delivery log (Phase 13). Phase 14 added SDK code to each app's quick start and an SDK section to the API reference. Phase 18 (v3) added functions: a Functions tab under Automation, the function page with the Monaco code editor, tests, versions and runs, and the Run a function workflow action. See `CHANGELOG.md`.
+- **Tests:** 118 passing across 18 files. The build succeeds with a CSP meta tag.
+- **Next:** Phase 19 (`../AGENTS.md` §16): schedules, record buttons and custom endpoints for functions. Then the Python SDK (Phase 15): when it ships, mark it available in `pages/admin/apiApps/sdks.tsx` and add its quick start code.
 
 ## Commands
 
@@ -55,6 +55,7 @@ src/test/                 *.test.ts(x); fixtures/ hold captured API responses
   - `['automation', …]` (workflows, runs, templates; any change invalidates all of it);
   - `['openapi']` (the OpenAPI document for the reference page);
   - `['api-apps', …]` (list, one, scopes, `grants` and `usage` per app; app changes also invalidate `['users']`, since each server app has an app user, and deleting one invalidates `['webhooks', 'list']`);
+  - `['functions', …]` (`list`, `one`, `types`, `versions`, `runs`, `run`; changes also invalidate `['automation']`, whose workflow editor lists functions);
   - `['webhooks', …]` (`list` by app or all, `one`, `deliveries` per webhook; any change invalidates all of it except on delete, which spares the deleted webhook's own queries);
   - `['connected-apps']` (the person's grants; revoking from either side invalidates both this and `['api-apps']`);
   - `['oauth', 'authorize', search]` (the consent request: never retried or refetched, since it leads to a one-time code).
@@ -83,6 +84,9 @@ src/test/                 *.test.ts(x); fixtures/ hold captured API responses
 - **Tests** mock `../api/client` (route by URL) and `../auth/AuthContext`, then render with a `QueryClient` (`retry: false`), `NotifierProvider` and `MemoryRouter`. See `ModuleBuilder.test.tsx` and `phase4.test.tsx`.
 
 ## Gotchas
+
+- **Monaco** (`components/CodeEditor.tsx`) is bundled, not loaded from a CDN, so the CSP stays same-origin; its workers come from `?worker` imports. Only lazy-loaded pages may import it (it is about 1 MB gzipped, plus the TypeScript worker). Tests mock `../components/CodeEditor` with a text area: Monaco doesn't run in jsdom. `package.json` overrides `dompurify` (Monaco's own pin had a known vulnerability); revisit when upgrading Monaco.
+- **Changing functions needs the Admin role** (`can('*')`, `useIsAdmin` in `pages/automation/FunctionsTab.tsx`); `functions:read` only shows them.
 
 - **MUI 9 roles.** `Switch` has role `switch`, not `checkbox`. Text that appears both in a table header and in a card needs a `selector` in `getByText`.
 - **Hidden labels.** A visually hidden (`sr-only`, absolutely positioned) label inside a scrolling table used to widen the page. `MuiTableContainer` is `position: relative` in the theme for this reason, so keep it.

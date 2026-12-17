@@ -19,11 +19,14 @@ import { PageHeader } from '../../components/PageHeader';
 import { formatDateTime } from '../../crm/fields';
 import { STATUS_COLOR, STATUS_LABEL, describeAction, describeTrigger, mergeFields } from './helpers';
 import { SavedActionsTab } from './SavedActions';
+import { FunctionsTab } from './FunctionsTab';
+import { useFunctions } from '../../api/functions';
 
 function WorkflowsTab({ modules }: { modules: ModuleDef[] }) {
   const { can } = useAuth();
   const workflows = useWorkflows();
   const saved = useSavedActions();
+  const fns = useFunctions(can('functions:read'));
   const save = useSaveWorkflow();
   const notify = useNotify();
   const navigate = useNavigate();
@@ -66,7 +69,7 @@ function WorkflowsTab({ modules }: { modules: ModuleDef[] }) {
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{w.moduleName}</Typography>
                   </TableCell>
                   <TableCell sx={{ display: { xs: 'none', md: 'table-cell' } }}>{describeTrigger(w.trigger, moduleOf(w))}</TableCell>
-                  <TableCell sx={{ display: { xs: 'none', lg: 'table-cell' } }}>{w.actions.map((a) => describeAction(a, modules, saved.data ?? [])).join(' · ')}</TableCell>
+                  <TableCell sx={{ display: { xs: 'none', lg: 'table-cell' } }}>{w.actions.map((a) => describeAction(a, modules, saved.data ?? [], fns.data ?? [])).join(' · ')}</TableCell>
                   <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' }, whiteSpace: 'nowrap' }}>
                     {w.lastRun ? <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}><Chip size="small" color={STATUS_COLOR[w.lastRun.status]} label={STATUS_LABEL[w.lastRun.status]} /><span>{formatDateTime(w.lastRun.createdAt)}</span></Stack> : '—'}
                   </TableCell>
@@ -264,12 +267,14 @@ function TemplatesTab({ modules }: { modules: ModuleDef[] }) {
   );
 }
 
-const TABS = ['workflows', 'field-updates', 'email-notifications', 'templates'] as const;
+const TABS = ['workflows', 'field-updates', 'email-notifications', 'templates', 'functions'] as const;
 
 /** Settings → Automation: workflows, saved actions and email templates (Phase 6). */
 export function AutomationPage() {
   const [params, setParams] = useSearchParams();
-  const tab = TABS.find((t) => t === params.get('tab')) ?? 'workflows';
+  const { can } = useAuth();
+  const functions = can('functions:read');
+  const tab = TABS.find((t) => t === params.get('tab') && (t !== 'functions' || functions)) ?? 'workflows';
   const modules = useModules();
   const all = modules.data ?? [];
   return (
@@ -281,6 +286,7 @@ export function AutomationPage() {
         <Tab value="field-updates" label="Field updates" />
         <Tab value="email-notifications" label="Email notifications" />
         <Tab value="templates" label="Email templates" />
+        {functions && <Tab value="functions" label="Functions" />}
       </Tabs>
       {modules.isLoading ? (
         <LinearProgress />
@@ -290,6 +296,8 @@ export function AutomationPage() {
         <SavedActionsTab key="field_update" type="field_update" modules={all} />
       ) : tab === 'email-notifications' ? (
         <SavedActionsTab key="email" type="email" modules={all} />
+      ) : tab === 'functions' ? (
+        <FunctionsTab modules={all} />
       ) : (
         <TemplatesTab modules={all} />
       )}
