@@ -15,6 +15,13 @@ const LAYOUTS = [
   { id: 'l1', name: 'Rep layout', description: 'Short form', sections: [{ name: 'Main', fields: ['lastName', 'status'] }], roleIds: [], isStandard: false, createdAt: '', updatedAt: 'v1' },
 ];
 
+/** A custom module with a custom field that can be deleted. */
+const SCORE = { ...leads.fields[0]!, id: 'f-score', name: 'score', label: 'Score', type: 'integer', isSystem: false, required: false };
+const PROJECTS = {
+  ...leads, id: 'm-projects', name: 'projects', displayName: 'Projects', singularName: 'Project', isSystem: false, titleFields: ['lastName'],
+  fields: [...leads.fields, SCORE], sections: [...leads.sections, { name: 'Scoring', fields: ['score'] }],
+};
+
 vi.mock('../api/client', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../api/client')>();
   return {
@@ -25,6 +32,7 @@ vi.mock('../api/client', async (importOriginal) => {
         if (url === '/modules') return { data: { data: modules.data.map((m, i) => ({ ...m, recordCount: i, version: 1 })) } };
         if (url === '/modules/leads') return { data: leads };
         if (url === '/modules/leads/layouts') return { data: { data: LAYOUTS } };
+        if (url === '/modules/projects') return { data: PROJECTS };
         return { data: { data: [] } };
       },
       post: async (url: string, body: unknown) => {
@@ -39,7 +47,11 @@ vi.mock('../api/client', async (importOriginal) => {
         requests.push({ method: 'put', url, body });
         return { data: leads };
       },
-      delete: async () => ({ data: {} }),
+      delete: async (url: string) => {
+        requests.push({ method: 'delete', url });
+        if (url === '/modules/projects/fields/score') return { data: { deleted: true, valuesCleared: 2, workflowsSwitchedOff: [{ id: 'w1', name: 'Hot projects' }] } };
+        return { data: {} };
+      },
     },
   };
 });
@@ -158,5 +170,16 @@ describe('module builder', () => {
       sections: [{ name: 'Main', fields: ['lastName', 'status', 'company'] }],
       roleIds: [],
     });
+  });
+
+  it('says which workflows were switched off when a field is deleted', async () => {
+    renderAt('/settings/modules/projects');
+    await userEvent.click(await screen.findByRole('button', { name: 'Delete Score' }));
+    const dialog = await screen.findByRole('dialog', { name: /Delete the “Score” field/ });
+    expect(dialog).toHaveTextContent('Workflows whose criteria or trigger use it are switched off');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Delete field' }));
+    expect(await screen.findByText(/Switched off the workflow that used it: Hot projects/)).toBeInTheDocument();
+    expect(screen.getByText(/2 values cleared/)).toBeInTheDocument();
+    expect(requests).toContainEqual({ method: 'delete', url: '/modules/projects/fields/score' });
   });
 });

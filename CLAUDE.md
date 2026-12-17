@@ -5,7 +5,7 @@ React 19, TypeScript, Vite 6, MUI 9, TanStack Query 5, React Hook Form + Yup, Ax
 ## Current status
 
 - **Phases 1 to 13 are done.** This covers auth and admin pages, metadata-driven module pages, the module builder, reports, the notification bell, dashboard widgets, the mobile pass, filter by field, list views and custom layouts (Phase 5), the automation pages with reusable field updates and email notifications (Phase 6), the Settings page behind the top-bar gear (Phase 7), custom reports with relative date filters (Phase 8), custom dashboards with eleven widget types and drill-down (Phase 9), the API apps pages of RifCRM v2 (Phase 10), the consent page, connected apps and browser / mobile apps (Phase 11), app usage and the API reference page (Phase 12), and webhooks: general ones and those of server apps, with criteria, custom parameters, custom headers and a delivery log (Phase 13). See `CHANGELOG.md`.
-- **Tests:** 104 passing across 16 files. The build succeeds with a CSP meta tag.
+- **Tests:** 105 passing across 16 files. The build succeeds with a CSP meta tag.
 - **Next:** Phase 14 (`../AGENTS.md` §15): client SDKs, to be specified once the user has reviewed Phases 10 to 13.
 
 ## Commands

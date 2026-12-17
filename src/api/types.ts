@@ -138,6 +138,14 @@ export interface FieldDef {
   options: FieldOptions;
 }
 
+/** The answer to deleting a field. */
+export interface FieldDeleteResult {
+  deleted: boolean;
+  valuesCleared: number;
+  /** Workflows whose criteria or trigger used the field, switched off for review. */
+  workflowsSwitchedOff: { id: string; name: string }[];
+}
+
 export interface ModuleDef {
   id: string;
   name: string;

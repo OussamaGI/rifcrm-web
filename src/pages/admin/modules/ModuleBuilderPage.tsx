@@ -102,14 +102,20 @@ function FieldsTab({ module, editable }: { module: ModuleDef; editable: boolean 
         open={!!deleting}
         destructive
         title={`Delete the “${deleting?.label}” field?`}
-        message={`Its values are removed from every ${module.singularName.toLowerCase()} record. This cannot be undone.`}
+        message={`Its values are removed from every ${module.singularName.toLowerCase()} record, and it is removed from layouts, views, reports, dashboards and webhooks. Workflows whose criteria or trigger use it are switched off for you to review. This cannot be undone.`}
         confirmLabel="Delete field"
         loading={remove.isPending}
         onClose={() => setDeleting(null)}
         onConfirm={async () => {
           try {
             const res = await remove.mutateAsync(deleting!.name);
-            notify(`Field deleted${res.valuesCleared ? ` (${res.valuesCleared} value${res.valuesCleared === 1 ? '' : 's'} cleared)` : ''}`);
+            const cleared = res.valuesCleared ? ` (${res.valuesCleared} value${res.valuesCleared === 1 ? '' : 's'} cleared)` : '';
+            const off = res.workflowsSwitchedOff ?? [];
+            if (off.length) {
+              notify(`Field deleted${cleared}. Switched off ${off.length === 1 ? 'the workflow' : `${off.length} workflows`} that used it: ${off.map((w) => w.name).join(', ')}. Review ${off.length === 1 ? 'it' : 'them'} under Settings → Automation.`, 'warning');
+            } else {
+              notify(`Field deleted${cleared}`);
+            }
           } catch (err) {
             notify(errorMessage(err), 'error');
           }

@@ -2,6 +2,13 @@
 
 One section per phase, newest first. Requirements are in `../AGENTS.md` and the structure in `README.md`.
 
+## Fix: workflows and deleted fields (2026-12-14)
+
+The web side of the API fix for workflows that used a deleted field.
+
+- **Module builder:** the delete-field confirmation says what else is cleaned up and that workflows using the field are switched off. Afterwards, a warning names the workflows switched off (`FieldDeleteResult` in `api/types.ts`), and the automation pages are refreshed.
+- **Tests:** `ModuleBuilder.test.tsx`. 105 tests across 16 files.
+
 ## Phase 13: Webhooks (2026-12-14)
 
 Delivers the web side of API-20 and API-21 (RifCRM v2, `../docs/spec-v2.md`). After the first review, webhooks became a standalone feature with general webhooks, criteria, custom parameters and custom headers.

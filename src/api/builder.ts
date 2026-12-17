@@ -1,7 +1,7 @@
 /** Module builder API: custom modules, fields and layouts (requires `modules:*` permissions). */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
-import type { BuilderModule, FieldDef, FieldOptions, FieldType, LayoutDef, LayoutSectionDef, ModuleDef } from './types';
+import type { BuilderModule, FieldDef, FieldOptions, FieldType, LayoutDef, LayoutSectionDef, ModuleDef, FieldDeleteResult } from './types';
 
 export interface ModulePayload {
   name?: string; // create only
@@ -91,9 +91,11 @@ export const useSaveField = (moduleName: string) => {
 
 export const useDeleteField = (moduleName: string) => {
   const invalidate = useInvalidateMetadata();
+  const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (field: string) => (await api.delete<{ deleted: boolean; valuesCleared: number }>(`/modules/${moduleName}/fields/${field}`)).data,
-    onSuccess: () => invalidate(),
+    mutationFn: async (field: string) => (await api.delete<FieldDeleteResult>(`/modules/${moduleName}/fields/${field}`)).data,
+    // Workflows that used the field may have been switched off.
+    onSuccess: () => Promise.all([invalidate(), qc.invalidateQueries({ queryKey: ['automation'] })]),
   });
 };
 
