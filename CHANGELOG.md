@@ -2,6 +2,16 @@
 
 One section per phase, newest first. Requirements are in `../AGENTS.md` and the structure in `README.md`.
 
+## Phase 14: Client SDKs in the web app (2026-12-16)
+
+The web side of SDK-9 (RifCRM v2, `../docs/spec-v2.md` §14).
+
+- **Quick start** on each API app's page: a *curl* / *Node.js SDK* switch and a *Copy* button. The Node.js code has the app's client ID and the API's address filled in: client credentials for server apps, and the sign-in flow with PKCE when the app has redirect URIs (without a secret for browser / mobile apps).
+- **API reference:** a *Client SDKs* section with the languages, packages and status (Node.js available; Python, PHP and Java coming), how to install, and a Node.js example.
+- **The API's address** in the quick start and the *Token endpoint* field now comes from the OpenAPI document, as on the reference page, instead of the web app's address.
+- `pages/admin/apiApps/sdks.tsx`: the SDK list (`SDKS`, kept in step with the developer guide), the Node.js snippets, `CodeSnippet` and `SdkSection`.
+- **Tests:** `phase14.test.tsx`. 108 tests across 17 files.
+
 ## Fix: workflows and deleted fields (2026-12-14)
 
 The web side of the API fix for workflows that used a deleted field.

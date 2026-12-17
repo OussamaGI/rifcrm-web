@@ -4,9 +4,9 @@ React 19, TypeScript, Vite 6, MUI 9, TanStack Query 5, React Hook Form + Yup, Ax
 
 ## Current status
 
-- **Phases 1 to 13 are done.** This covers auth and admin pages, metadata-driven module pages, the module builder, reports, the notification bell, dashboard widgets, the mobile pass, filter by field, list views and custom layouts (Phase 5), the automation pages with reusable field updates and email notifications (Phase 6), the Settings page behind the top-bar gear (Phase 7), custom reports with relative date filters (Phase 8), custom dashboards with eleven widget types and drill-down (Phase 9), the API apps pages of RifCRM v2 (Phase 10), the consent page, connected apps and browser / mobile apps (Phase 11), app usage and the API reference page (Phase 12), and webhooks: general ones and those of server apps, with criteria, custom parameters, custom headers and a delivery log (Phase 13). See `CHANGELOG.md`.
-- **Tests:** 105 passing across 16 files. The build succeeds with a CSP meta tag.
-- **Next:** Phase 14 (`../AGENTS.md` §15): client SDKs, to be specified once the user has reviewed Phases 10 to 13.
+- **Phases 1 to 14 are done.** This covers auth and admin pages, metadata-driven module pages, the module builder, reports, the notification bell, dashboard widgets, the mobile pass, filter by field, list views and custom layouts (Phase 5), the automation pages with reusable field updates and email notifications (Phase 6), the Settings page behind the top-bar gear (Phase 7), custom reports with relative date filters (Phase 8), custom dashboards with eleven widget types and drill-down (Phase 9), the API apps pages of RifCRM v2 (Phase 10), the consent page, connected apps and browser / mobile apps (Phase 11), app usage and the API reference page (Phase 12), and webhooks: general ones and those of server apps, with criteria, custom parameters, custom headers and a delivery log (Phase 13). Phase 14 added SDK code to each app's quick start and an SDK section to the API reference. See `CHANGELOG.md`.
+- **Tests:** 108 passing across 17 files. The build succeeds with a CSP meta tag.
+- **Next:** Phase 15 (`../AGENTS.md` §15): the Python SDK; when it ships, mark it available in `pages/admin/apiApps/sdks.tsx` and add its quick start code.
 
 ## Commands
 
@@ -75,6 +75,7 @@ src/test/                 *.test.ts(x); fixtures/ hold captured API responses
 - **Layouts.** Forms and detail pages render `module.sections`, which already follow the user's layout. Never iterate `module.fields` to build a form: fields outside the layout would appear (or block saving if required).
 - **Server-rendered HTML** (email previews) is shown only in an `<iframe sandbox="" srcDoc=…>`, never with `dangerouslySetInnerHTML`.
 - **Report rules** in `pages/reports/custom/helpers.ts` (related-module candidates, groupable and summable types, sums refused with a child) mirror `rifcrm-api/src/modules/reports/custom/definition.ts`. Change both together.
+- **SDK list** in `pages/admin/apiApps/sdks.tsx` (`SDKS`) mirrors the table in `../docs/developer-guide.md` §9. When an SDK ships (Phases 15 to 17), mark it available in both and add its quick start code.
 - **Webhook rules** in `pages/admin/webhooks/helpers.ts` (`SYSTEM_PARAM_FIELDS`, reserved headers, URL rules) mirror `rifcrm-api/src/modules/webhooks/params.ts` and `webhooks.service.ts`. Change both together.
 - **Automation rules** in `pages/automation/helpers.ts` (`compatible`, required mappings) mirror `rifcrm-api/src/modules/automation/definitions.ts`. Change both together.
 - **Charts** are hand-written SVG; there is no chart library. Team report trends are in `pages/reports/TrendCharts.tsx`; dashboard charts are in `pages/dashboards/charts/`. Use the palette in `charts/shared.tsx` (`SERIES` in fixed order, `SEQUENTIAL`, `ORDINAL`; checked with the data-viz validator): never cycle colours or invent a ninth, fold into *Other*. Every chart needs a hover tooltip per mark, a legend for two or more series and a table view. Never a second y-axis.

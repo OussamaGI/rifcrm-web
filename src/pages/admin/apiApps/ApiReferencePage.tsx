@@ -11,6 +11,7 @@ import { useOpenApi, type JsonSchema, type OpenApiDocument, type OpenApiOperatio
 import { errorMessage } from '../../../api/client';
 import { PageHeader } from '../../../components/PageHeader';
 import { CopyField } from './SecretDialog';
+import { SdkSection } from './sdks';
 
 const METHOD_COLORS: Record<string, 'primary' | 'success' | 'warning' | 'error'> = { get: 'primary', post: 'success', patch: 'warning', delete: 'error' };
 
@@ -314,6 +315,7 @@ export function ApiReferencePage() {
             The full description is at <code>/api/v1/openapi.json</code> (OpenAPI 3.1), for code generators and API tools. Called with a token, it describes that
             token's modules; OAuth client libraries can configure themselves from <code>/.well-known/oauth-authorization-server</code>.
           </Typography>
+          <SdkSection api={base} />
 
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
             <TextField size="small" label="Search endpoints" value={q} onChange={(e) => set('q', e.target.value)} sx={{ flex: 1 }}

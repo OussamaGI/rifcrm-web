@@ -2,11 +2,11 @@ import { useState } from 'react';
 import { Link as RouterLink, useNavigate, useParams } from 'react-router';
 import {
   Alert, Box, Button, Card, CardContent, CardHeader, Chip, Divider, FormControlLabel, LinearProgress, Link, Stack, Switch, Table, TableBody,
-  TableCell, TableContainer, TableHead, TableRow, Typography,
+  TableCell, TableContainer, TableHead, TableRow, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material';
 import { errorMessage } from '../../../api/client';
 import {
-  useApiApp, useApiScopes, useAppGrants, useCreateSecret, useDeleteApiApp, useRevokeAppGrant, useRevokeSecret, useRevokeTokens, useUpdateApiApp,
+  useApiApp, useApiScopes, useAppGrants, useOpenApi, useCreateSecret, useDeleteApiApp, useRevokeAppGrant, useRevokeSecret, useRevokeTokens, useUpdateApiApp,
 } from '../../../api/apiApps';
 import type { ApiApp, NewSecret } from '../../../api/types';
 import { useAuth } from '../../../auth/AuthContext';
@@ -14,8 +14,9 @@ import { ConfirmDialog } from '../../../components/ConfirmDialog';
 import { useNotify } from '../../../components/Notifier';
 import { PageHeader } from '../../../components/PageHeader';
 import { ApiAppDialog } from './ApiAppDialog';
-import { apiBaseUrl, authorizeUrl, describeScopes, formatWhen, tokenUrl, TYPE_LABELS } from './helpers';
+import { apiBaseUrl, authorizeUrl, describeScopes, formatWhen, TYPE_LABELS } from './helpers';
 import { CopyField, SecretDialog } from './SecretDialog';
+import { CodeSnippet, nodeQuickStart } from './sdks';
 import { UsageCard } from './UsageCard';
 import { WebhooksCard } from './WebhooksCard';
 
@@ -34,21 +35,23 @@ const Detail = ({ label, children }: { label: string; children: React.ReactNode 
 
 const cardTitle = { title: { variant: 'h6', component: 'h2' } } as const;
 
-/** Example requests for the app's developers. */
-function quickStart(a: ApiApp) {
+type Snippet = 'curl' | 'node';
+
+/** Example requests for the app's developers. `api` is the API's address with /api/v1. */
+function quickStart(a: ApiApp, api: string) {
   const parts: string[] = [];
   if (a.type === 'server') {
-    parts.push(`# Acting as the app itself (client credentials)\ncurl -u '${a.clientId}:<client secret>' \\\n  -d grant_type=client_credentials \\\n  ${tokenUrl()}`);
+    parts.push(`# Acting as the app itself (client credentials)\ncurl -u '${a.clientId}:<client secret>' \\\n  -d grant_type=client_credentials \\\n  ${api}/oauth/token`);
   }
   if (a.redirectUris.length) {
     const redirect = a.redirectUris[0]!;
     const auth = a.type === 'server' ? `-u '${a.clientId}:<client secret>'` : `-d client_id=${a.clientId}`;
     parts.push(
       `# Acting for a person: send them to\n${authorizeUrl()}?response_type=code&client_id=${a.clientId}\n  &redirect_uri=${encodeURIComponent(redirect)}&state=<random>\n  &code_challenge=<S256 challenge>&code_challenge_method=S256\n\n` +
-        `# then swap the code you get back on ${redirect}\ncurl ${auth} \\\n  -d grant_type=authorization_code -d code=<code> \\\n  -d redirect_uri=${redirect} -d code_verifier=<verifier> \\\n  ${tokenUrl()}`,
+        `# then swap the code you get back on ${redirect}\ncurl ${auth} \\\n  -d grant_type=authorization_code -d code=<code> \\\n  -d redirect_uri=${redirect} -d code_verifier=<verifier> \\\n  ${api}/oauth/token`,
     );
   }
-  parts.push(`# Calling the API\ncurl -H 'Authorization: Bearer <access_token>' \\\n  ${apiBaseUrl()}/leads`);
+  parts.push(`# Calling the API\ncurl -H 'Authorization: Bearer <access_token>' \\\n  ${api}/leads`);
   return parts.join('\n\n');
 }
 
@@ -67,7 +70,11 @@ export function ApiAppPage() {
   const revokeSecret = useRevokeSecret();
   const revokeTokens = useRevokeTokens();
   const revokeGrant = useRevokeAppGrant();
+  // The API's own address, as the reference page shows it; this page's address until the document arrives.
+  const openapi = useOpenApi();
+  const api = openapi.data?.servers?.[0]?.url ?? apiBaseUrl();
   const [editing, setEditing] = useState(false);
+  const [snippet, setSnippet] = useState<Snippet>('curl');
   const [confirm, setConfirm] = useState<Confirm | null>(null);
   const [newSecret, setNewSecret] = useState<NewSecret | null>(null);
 
@@ -166,7 +173,7 @@ export function ApiAppPage() {
           <CardContent sx={{ pt: 0 }}>
             <Stack spacing={2}>
               <CopyField label="Client ID" value={a.clientId} />
-              <CopyField label="Token endpoint" value={tokenUrl()} />
+              <CopyField label="Token endpoint" value={`${api}/oauth/token`} />
               {usesSignIn && <CopyField label="Authorization page" value={authorizeUrl()} />}
               {server ? (
                 <>
@@ -342,7 +349,21 @@ export function ApiAppPage() {
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
               Get a token, then call the API with it. Access tokens last one hour{usesSignIn ? '; refresh tokens, issued when a person approves the app, last 30 days from their last use' : ''}.
             </Typography>
-            <Box component="pre" sx={{ m: 0, p: 2, bgcolor: 'action.hover', borderRadius: 1, overflowX: 'auto', fontSize: 13 }}>{quickStart(a)}</Box>
+            <CodeSnippet
+              label={snippet === 'curl' ? 'Quick start (curl)' : 'Quick start (Node.js)'}
+              code={snippet === 'curl' ? quickStart(a, api) : nodeQuickStart(a, api)}
+              toolbar={
+                <ToggleButtonGroup exclusive size="small" value={snippet} onChange={(_, v: Snippet | null) => v && setSnippet(v)} aria-label="Quick start language">
+                  <ToggleButton value="curl">curl</ToggleButton>
+                  <ToggleButton value="node">Node.js SDK</ToggleButton>
+                </ToggleButtonGroup>
+              }
+            />
+            {snippet === 'node' && (
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
+                Python, PHP and Java SDKs are coming. See <Link component={RouterLink} to="/settings/api-apps/reference">Client SDKs</Link> on the API reference page.
+              </Typography>
+            )}
           </CardContent>
         </Card>
 
