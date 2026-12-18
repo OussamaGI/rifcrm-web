@@ -22,6 +22,7 @@ const leads = (modules.data as unknown as ModuleDef[])[0]!;
 const FN: CrmFunctionDetail = {
   id: 'f1', name: 'score_lead', label: 'Score lead', description: 'Scores new leads', module: 'leads', moduleLabel: 'Leads', active: true,
   publishedVersion: 2, publishedAt: '2026-12-16T09:00:00Z', hasDraftChanges: true, userId: 'fu1', consecutiveFailures: 0, createdAt: '', updatedAt: '',
+  schedule: null, scheduleText: null, nextRunAt: null, button: null, category: 'automation',
   draftCode: 'export default async function ({ record }) {\n  return { updates: {} };\n}\n', draftDomains: ['api.rates.io'], publishedDomains: ['api.rates.io'],
   secrets: [{ name: 'API_KEY', updatedAt: '2026-12-16T09:00:00Z' }], usedBy: [{ id: 'w1', name: 'Score new leads', isActive: true }],
 };
@@ -30,7 +31,7 @@ const LIST: CrmFunction[] = [
   { ...FN, id: 'f2', name: 'draft_only', label: 'Draft only', publishedVersion: null, active: false, lastRun: null, failedLast24h: 0 },
 ];
 const RUN: FunctionRun = {
-  id: 'r9', functionId: 'f1', version: null, trigger: 'test', test: true, workflowId: null, workflowRunId: null, recordId: null, module: null, status: 'done',
+  id: 'r9', functionId: 'f1', version: null, trigger: 'test', triggeredById: null, test: true, workflowId: null, workflowRunId: null, recordId: null, module: null, status: 'done',
   startedAt: '2026-12-16T10:00:00Z', finishedAt: '2026-12-16T10:00:01Z', durationMs: 42, crmCalls: 2, httpCalls: 0,
   log: [{ level: 'info', message: 'Scored 87', at: '' }], calls: [{ kind: 'crm', op: 'records.list', module: 'leads', durationMs: 5 }, { kind: 'crm', op: 'records.update', module: 'leads', id: 'l1', simulated: true, durationMs: 3 }],
   input: {}, result: { updates: { priority: 'High' } }, error: null, errorLine: null,
@@ -50,11 +51,12 @@ vi.mock('../api/client', async (importOriginal) => {
         if (url === '/functions/types') return { data: 'interface ModuleData {}' };
         if (url === '/functions/f1') return { data: FN };
         if (url === '/functions/f3') return { data: { ...FN, id: 'f3', label: 'Enrich company' } };
-        if (url === '/functions/f4') return { data: { ...FN, id: 'f4', label: 'No module', module: null, moduleLabel: null } };
+        if (url === '/functions/f4') return { data: { ...FN, id: 'f4', label: 'No module', category: 'api', module: null, moduleLabel: null } };
         if (url === '/functions/f1/runs') return { data: page([{ ...RUN, test: false, version: 2, trigger: 'workflow', status: 'failed', error: 'TypeError: x is null', errorLine: 3 }]) };
         if (url === '/functions/f1/runs/r9') return { data: RUN };
         if (url === '/functions/f1/versions') return { data: { data: [{ version: 2, code: 'v2 code', domains: [], note: 'Better', createdAt: '2026-12-16T09:00:00Z', publishedBy: { id: 'u1', firstName: 'Amina', lastName: 'Admin' } }, { version: 1, code: 'v1 code', domains: [], note: null, createdAt: '2026-12-15T09:00:00Z', publishedBy: null }] } };
         if (url === '/automation/workflows') return { data: { data: [] } };
+        if (url === '/automation/workflows/w9') return { data: { id: 'w9', name: 'Score new leads', description: null, module: 'leads', isActive: false, trigger: { type: 'record', events: ['create'] }, criteria: [], actions: [] } };
         if (url === '/automation/actions') return { data: { data: [] } };
         return { data: page([]) };
       },
@@ -130,12 +132,15 @@ describe('Functions tab', () => {
 
     await user.click(screen.getByRole('button', { name: 'New function' }));
     const dialog = await screen.findByRole('dialog', { name: 'New function' });
+    // The category comes first; the module is only asked for automation functions.
+    expect(within(dialog).queryByRole('combobox', { name: 'Module' })).not.toBeInTheDocument();
+    await user.click(within(dialog).getByRole('radio', { name: /^Automation/ }));
     await user.type(within(dialog).getByRole('textbox', { name: 'Label' }), 'Enrich company');
     expect(within(dialog).getByRole('textbox', { name: 'Name' })).toHaveValue('enrich_company');
     await user.click(within(dialog).getByRole('combobox', { name: 'Module' }));
     await user.click(await screen.findByRole('option', { name: 'Leads' }));
     await user.click(within(dialog).getByRole('button', { name: 'Create function' }));
-    await waitFor(() => expect(requests.find((r) => r.method === 'post' && r.url === '/functions')?.body).toEqual({ label: 'Enrich company', name: 'enrich_company', module: 'leads', description: null }));
+    await waitFor(() => expect(requests.find((r) => r.method === 'post' && r.url === '/functions')?.body).toEqual({ category: 'automation', label: 'Enrich company', name: 'enrich_company', module: 'leads', description: null }));
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/settings/automation/functions/f3'));
   });
 
@@ -167,7 +172,8 @@ describe('function page', () => {
     expect(screen.getByRole('button', { name: 'Run test' })).toBeDisabled();
 
     renderAt('/settings/automation/functions/f4');
-    expect(await screen.findByText('This function has no module: it runs without a record.')).toBeInTheDocument();
+    expect(await screen.findByText(/Runs as when an API app calls it/)).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Request body (JSON)' })).toHaveValue('{}');
     const editor = await screen.findByRole('textbox', { name: 'Code of No module' });
     await user.type(editor, '// changed');
     // Outside requests are real in tests: confirmed once.

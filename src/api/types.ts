@@ -834,6 +834,14 @@ export interface CrmFunction {
   hasDraftChanges: boolean;
   userId: string | null;
   consecutiveFailures: number;
+  /** FN-15: what starts it; fixed at creation. */
+  category: FunctionCategory;
+  /** FN-12: when it runs on its own (scheduled functions). */
+  schedule: FunctionSchedule | null;
+  scheduleText: string | null;
+  nextRunAt: string | null;
+  /** FN-13: the button on its module's records. */
+  button: FunctionButtonDef | null;
   createdAt: string;
   updatedAt: string;
   /** List only. */
@@ -879,7 +887,9 @@ export interface FunctionRun {
   id: string;
   functionId: string;
   version: number | null;
-  trigger: 'workflow' | 'test';
+  trigger: 'workflow' | 'test' | 'schedule' | 'button' | 'endpoint';
+  /** Who pressed the button, or the app user that called the endpoint. */
+  triggeredById: string | null;
   test: boolean;
   workflowId: string | null;
   workflowRunId: string | null;
@@ -897,5 +907,46 @@ export interface FunctionRun {
   result: unknown;
   error: string | null;
   errorLine: number | null;
+}
+
+/** FN-15: automation (workflows and record buttons), scheduled, or api (FaaS endpoint). */
+export type FunctionCategory = 'automation' | 'scheduled' | 'api';
+
+export type FunctionSchedule =
+  | { every: 'm15' | 'm30' | 'hourly'; timezone: string }
+  | { every: 'daily'; time: string; timezone: string }
+  | { every: 'weekly'; time: string; days: number[]; timezone: string };
+
+export interface FunctionButtonInput {
+  name: string;
+  label: string;
+  type: 'text' | 'textarea' | 'number' | 'date' | 'boolean';
+  required: boolean;
+}
+
+export interface FunctionButtonDef {
+  label: string;
+  /** Roles that see the button; empty = everyone who can open the record. */
+  roleIds: string[];
+  confirm: string | null;
+  inputs: FunctionButtonInput[];
+}
+
+/** A button on a record page, as the signed-in person sees it. */
+export interface FunctionButton {
+  functionId: string;
+  label: string;
+  confirm: string | null;
+  inputs: FunctionButtonInput[];
+}
+
+export interface ButtonPressResult {
+  runId: string;
+  status: FunctionRunStatus;
+  message: string | null;
+  error: string | null;
+  errorLine: number | null;
+  /** Labels of the fields the function changed. */
+  updated: string[];
 }
 

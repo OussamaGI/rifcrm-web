@@ -10,11 +10,12 @@ import { useNotify } from '../../components/Notifier';
 import { compact, effectivePermissions, expand } from './permissionMatrix';
 import { useFullScreenDialog } from '../../components/useFullScreenDialog';
 
-const ACTIONS = ['create', 'read', 'update', 'delete', 'export', 'view_all'] as const;
+const ACTIONS = ['create', 'read', 'update', 'delete', 'export', 'view_all', 'invoke'] as const;
 const ACTION_LABEL: Record<string, string> = { view_all: 'View all' };
 const ACTION_HELP: Record<string, string> = {
   read: 'See own records and those of direct and indirect reports',
   view_all: 'See every record in the organization, not just your team’s',
+  invoke: 'Functions: let API apps call function endpoints',
 };
 
 interface Props {

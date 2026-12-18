@@ -1,7 +1,7 @@
 /** Functions (v3, Phase 18): /functions. */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api } from './client';
-import type { CrmFunction, CrmFunctionDetail, FunctionRun, FunctionVersion, Paginated } from './types';
+import type { ButtonPressResult, CrmFunction, FunctionCategory, CrmFunctionDetail, FunctionButton, FunctionButtonDef, FunctionRun, FunctionSchedule, FunctionVersion, Paginated } from './types';
 
 export interface FunctionInput {
   name?: string;
@@ -11,6 +11,15 @@ export interface FunctionInput {
   code?: string;
   domains?: string[];
   active?: boolean;
+  schedule?: FunctionSchedule | null;
+  button?: FunctionButtonDef | null;
+}
+
+/** Only when creating: the category is fixed afterwards (FN-15). */
+export interface NewFunctionInput extends FunctionInput {
+  name: string;
+  label: string;
+  category: FunctionCategory;
 }
 
 export const useFunctions = (enabled = true) =>
@@ -44,7 +53,7 @@ function useInvalidate() {
 
 export const useCreateFunction = () => {
   const invalidate = useInvalidate();
-  return useMutation({ mutationFn: (input: FunctionInput) => api.post<CrmFunctionDetail>('/functions', input).then((r) => r.data), onSuccess: invalidate });
+  return useMutation({ mutationFn: (input: NewFunctionInput) => api.post<CrmFunctionDetail>('/functions', input).then((r) => r.data), onSuccess: invalidate });
 };
 
 export const useUpdateFunction = () => {
@@ -91,3 +100,18 @@ export const useTestFunction = () => {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['functions', 'runs'] }),
   });
 };
+
+/** Buttons of a module's functions this person sees on its records (FN-13). */
+export const useFunctionButtons = (module: string | undefined) =>
+  useQuery({ queryKey: ['functions', 'buttons', module], queryFn: async () => (await api.get<{ data: FunctionButton[] }>('/functions/buttons', { params: { module } })).data.data, enabled: !!module, staleTime: 60_000 });
+
+export const usePressButton = () => {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ functionId, recordId, input }: { functionId: string; recordId: string; input: Record<string, unknown> }) =>
+      api.post<ButtonPressResult>(`/functions/${functionId}/press`, { recordId, input }).then((r) => r.data),
+    // The function may have changed this record and others.
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: ['records'] }), qc.invalidateQueries({ queryKey: ['functions', 'runs'] })]),
+  });
+};
+

@@ -2,6 +2,17 @@
 
 One section per phase, newest first. Requirements are in `../AGENTS.md` and the structure in `README.md`.
 
+## Phase 19: More ways to run functions (2026-12-17)
+
+The web side of FN-12 to FN-15 (RifCRM v3, `../docs/spec-v3.md`).
+
+- **Triggers tab** on the function page (`FunctionTriggers.tsx`): the schedule (every 15 or 30 minutes, hourly, daily or weekly, at a time, in a time zone that starts as the Admin's), with the next run; the record button (label, roles that see it, confirmation, a form of up to 10 inputs); and the API endpoint with a curl example and the scope it needs.
+- **Record pages:** function buttons (`crm/FunctionButtons.tsx`) next to *Edit*, for the people whose role the button allows. A button with a confirmation or a form opens a dialog; the function's `message` (or the fields it updated) shows as a notification, its error in the dialog.
+- **Categories (FN-15):** *New function* asks first what runs it (*Automation*, *Scheduled* or *API (FaaS)*, fixed afterwards); the module is only asked for automation functions. The functions list shows each category; the function page names its trigger tab after it (*Workflows & button*, *Schedule*, *Endpoint*) and shows only that; tests ask for a record, nothing, or a request body; the workflow action lists automation functions only.
+- **Runs** say what started them (schedule, button, API endpoint); the functions list shows each function's triggers.
+- **Roles and API apps:** the `invoke` action (*Functions: let API apps call function endpoints*) in the role editor, and *Function endpoints: Call* among app scopes.
+- **Tests:** `phase19.test.tsx`. 124 tests across 19 files.
+
 ## Phase 18: Functions (2026-12-16)
 
 The web side of FN-1 to FN-11 (RifCRM v3, `../docs/spec-v3.md`).

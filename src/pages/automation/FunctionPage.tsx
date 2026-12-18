@@ -19,10 +19,13 @@ import { PageHeader } from '../../components/PageHeader';
 import { useFullScreenDialog } from '../../components/useFullScreenDialog';
 import { formatDateTime } from '../../crm/fields';
 import { ReferenceInput } from '../../crm/ReferenceInput';
-import { RUN_STATUS, useIsAdmin } from './FunctionsTab';
+import { CATEGORIES, CategoryChip, RUN_STATUS, useIsAdmin } from './FunctionsTab';
+import { FunctionTriggers } from './FunctionTriggers';
+
+const TRIGGER_LABEL = { workflow: 'Workflow', test: 'Test', schedule: 'Schedule', button: 'Button', endpoint: 'API endpoint' } as const;
 
 const CodeEditor = lazy(() => import('../../components/CodeEditor'));
-const TABS = ['code', 'settings', 'versions', 'runs'] as const;
+const TABS = ['code', 'settings', 'triggers', 'versions', 'runs'] as const;
 type TabName = (typeof TABS)[number];
 const cardTitle = { title: { variant: 'subtitle1', sx: { fontWeight: 600 } } } as const;
 const DOMAIN_RE = /^(\*\.)?([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)*[a-z0-9]([a-z0-9-]*[a-z0-9])?$/;
@@ -40,7 +43,7 @@ export function RunDetails({ run, functionId }: { run: FunctionRun; functionId: 
       <Stack direction="row" useFlexGap sx={{ flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
         <Chip size="small" color={status.color} label={status.label} />
         <Typography variant="body2" color="text.secondary">
-          {run.test ? 'Test of the draft' : `Version ${run.version} · ${run.trigger === 'workflow' ? 'from a workflow' : run.trigger}`}
+          {run.test ? 'Test of the draft' : `Version ${run.version} · ${{ workflow: 'from a workflow', schedule: 'on its schedule', button: 'from a button', endpoint: 'called by an API app', test: 'test' }[run.trigger]}`}
           {' · '}{run.durationMs ?? '…'} ms · {run.crmCalls} CRM call{run.crmCalls === 1 ? '' : 's'} · {run.httpCalls} outside request{run.httpCalls === 1 ? '' : 's'}
         </Typography>
         {run.recordId && run.module && <Link component={RouterLink} to={`/${run.module}/${run.recordId}`} variant="body2">Open the record</Link>}
@@ -99,7 +102,8 @@ function CodeTab({ fn, isAdmin }: { fn: CrmFunctionDetail; isAdmin: boolean }) {
   const [code, setCode] = useState(fn.draftCode);
   const [record, setRecord] = useState<RecordRef | null>(null);
   const [inputText, setInputText] = useState('{}');
-  const [showInput, setShowInput] = useState(false);
+  // API functions are tested with a request body, so its editor starts open.
+  const [showInput, setShowInput] = useState(fn.category === 'api');
   const [run, setRun] = useState<FunctionRun | null>(null);
   const [warn, setWarn] = useState(false);
   const dirty = code !== fn.draftCode;
@@ -127,7 +131,7 @@ function CodeTab({ fn, isAdmin }: { fn: CrmFunctionDetail; isAdmin: boolean }) {
     }
     if (dirty && !(await saveDraft())) return;
     try {
-      setRun(await test.mutateAsync({ id: fn.id, recordId: record?.id ?? null, input }));
+      setRun(await test.mutateAsync({ id: fn.id, recordId: fn.category === 'automation' ? (record?.id ?? null) : null, input: fn.category === 'scheduled' ? {} : input }));
     } catch (err) {
       notify(errorMessage(err), 'error');
     }
@@ -163,22 +167,29 @@ function CodeTab({ fn, isAdmin }: { fn: CrmFunctionDetail; isAdmin: boolean }) {
           <CardContent sx={{ pt: 0 }}>
             <Stack spacing={1.5}>
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ alignItems: { sm: 'flex-start' } }}>
-                {fn.module ? (
+                {fn.category === 'automation' && fn.module ? (
                   <Box sx={{ flex: 1, minWidth: 0 }}>
                     <ReferenceInput label={`${fn.moduleLabel ?? fn.module} to test with`} targets={[fn.module]} value={record} onChange={setRecord} />
                   </Box>
-                ) : <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>This function has no module: it runs without a record.</Typography>}
-                <Button variant="contained" startIcon={<PlayArrow />} onClick={onTest} loading={test.isPending} disabled={!!fn.module && !record} sx={{ flexShrink: 0 }}>
+                ) : (
+                  <Typography variant="body2" color="text.secondary" sx={{ flex: 1 }}>
+                    {fn.category === 'scheduled' ? 'Runs as on its schedule: without a record or input.' : 'Runs as when an API app calls it: the input below is the request body.'}
+                  </Typography>
+                )}
+                <Button variant="contained" startIcon={<PlayArrow />} onClick={onTest} loading={test.isPending} disabled={fn.category === 'automation' && !record} sx={{ flexShrink: 0 }}>
                   {dirty ? 'Save and test' : 'Run test'}
                 </Button>
               </Stack>
-              <Box>
-                <Button size="small" onClick={() => setShowInput((v) => !v)}>{showInput ? 'Hide input' : 'Add input (JSON)'}</Button>
-                <Collapse in={showInput}>
-                  <TextField label="Input" value={inputText} onChange={(e) => setInputText(e.target.value)} multiline minRows={3} fullWidth helperText="What the function receives as input."
-                    slotProps={{ htmlInput: { style: { fontFamily: 'monospace', fontSize: 13 } } }} sx={{ mt: 1 }} />
-                </Collapse>
-              </Box>
+              {fn.category !== 'scheduled' && (
+                <Box>
+                  {fn.category === 'automation' && <Button size="small" onClick={() => setShowInput((v) => !v)}>{showInput ? 'Hide button form' : 'Add button form values (JSON)'}</Button>}
+                  <Collapse in={showInput}>
+                    <TextField label={fn.category === 'api' ? 'Request body (JSON)' : 'Button form (JSON)'} value={inputText} onChange={(e) => setInputText(e.target.value)} multiline minRows={3} fullWidth
+                      helperText={fn.category === 'api' ? 'What the function receives as input.' : 'What the function receives as form; workflows send {}. The record you picked is its input.'}
+                      slotProps={{ htmlInput: { style: { fontFamily: 'monospace', fontSize: 13 } } }} sx={{ mt: 1 }} />
+                  </Collapse>
+                </Box>
+              )}
               {test.isPending && <LinearProgress />}
               {run && <RunDetails run={run} functionId={fn.id} />}
             </Stack>
@@ -231,7 +242,7 @@ function SettingsTab({ fn, isAdmin }: { fn: CrmFunctionDetail; isAdmin: boolean 
     setErrors(problems);
     if (problems.length) return;
     try {
-      await update.mutateAsync({ id: fn.id, label: label.trim(), description: description.trim() || null, module: module || null, domains });
+      await update.mutateAsync({ id: fn.id, label: label.trim(), description: description.trim() || null, ...(fn.category === 'automation' ? { module: module || null } : {}), domains });
       notify('Settings saved');
     } catch (err) {
       const details = errorDetails(err);
@@ -260,12 +271,13 @@ function SettingsTab({ fn, isAdmin }: { fn: CrmFunctionDetail; isAdmin: boolean 
             <TextField label="Label" value={label} onChange={(e) => setLabel(e.target.value)} disabled={!isAdmin} required />
             <TextField label="Name" value={fn.name} disabled helperText="Set when the function was created." slotProps={{ htmlInput: { style: { fontFamily: 'monospace' } } }} />
             <TextField label="Description" value={description} onChange={(e) => setDescription(e.target.value)} disabled={!isAdmin} multiline minRows={2} />
-            <TextField select label="Module" value={module} onChange={(e) => setModule(e.target.value)} disabled={!isAdmin || fn.usedBy.length > 0}
-              helperText={fn.usedBy.length ? 'Workflows use this function: remove it from them to change its module.' : 'Workflows of this module can run it.'}
-              slotProps={{ select: { displayEmpty: true }, inputLabel: { shrink: true } }}>
-              <MenuItem value="">No module</MenuItem>
-              {(modules.data ?? []).map((m) => <MenuItem key={m.name} value={m.name}>{m.displayName}</MenuItem>)}
-            </TextField>
+            <TextField label="Category" value={CATEGORIES[fn.category].label} disabled helperText={`${CATEGORIES[fn.category].description} Set when the function was created.`} />
+            {fn.category === 'automation' && (
+              <TextField select label="Module" value={module} onChange={(e) => setModule(e.target.value)} disabled={!isAdmin || fn.usedBy.length > 0} required
+                helperText={fn.usedBy.length ? 'Workflows use this function: remove it from them to change its module.' : 'It runs on records of this module.'}>
+                {(modules.data ?? []).map((m) => <MenuItem key={m.name} value={m.name}>{m.displayName}</MenuItem>)}
+              </TextField>
+            )}
             <Autocomplete
               multiple
               freeSolo
@@ -457,7 +469,7 @@ function RunsTab({ fn }: { fn: CrmFunctionDetail }) {
                   <TableRow key={r.id} hover sx={{ cursor: 'pointer' }} onClick={() => set({ run: r.id })}>
                     <TableCell sx={{ whiteSpace: 'nowrap' }}>{formatDateTime(r.startedAt)}</TableCell>
                     <TableCell><Chip size="small" variant="outlined" color={RUN_STATUS[r.status].color} label={RUN_STATUS[r.status].label} /></TableCell>
-                    <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>{r.test ? 'Test' : `Workflow · v${r.version}`}</TableCell>
+                    <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>{r.test ? 'Test' : `${TRIGGER_LABEL[r.trigger]} · v${r.version}`}</TableCell>
                     <TableCell sx={{ display: { xs: 'none', md: 'table-cell' }, overflowWrap: 'anywhere' }}>
                       {r.error ? `${r.errorLine ? `Line ${r.errorLine}: ` : ''}${r.error}` : `${r.crmCalls} CRM call${r.crmCalls === 1 ? '' : 's'}, ${r.httpCalls} outside`}
                     </TableCell>
@@ -568,9 +580,9 @@ export function FunctionPage() {
           </Stack>
         }
       />
-      <Typography variant="body2" sx={{ mb: 2 }}>
+      <Typography variant="body2" component="div" sx={{ mb: 2 }}>
         <Link component={RouterLink} to="/settings/automation?tab=functions">All functions</Link>
-        {' · '}<code>{f.name}</code>{f.moduleLabel ? ` · ${f.moduleLabel}` : ''} · runs with the Admin role, whoever triggers it
+        {' · '}<code>{f.name}</code> · <CategoryChip category={f.category} />{f.moduleLabel ? ` ${f.moduleLabel}` : ''} · runs with the Admin role, whoever triggers it
       </Typography>
       {!f.active && f.consecutiveFailures > 0 && (
         <Alert severity="warning" sx={{ mb: 2 }}>Switched off after {f.consecutiveFailures} failed runs in a row. Check its runs, fix it, then switch it back on.</Alert>
@@ -578,11 +590,13 @@ export function FunctionPage() {
       <Tabs value={tab} onChange={(_, v: TabName) => setParams(v === 'code' ? {} : { tab: v }, { replace: true })} variant="scrollable" allowScrollButtonsMobile sx={{ mb: 2, borderBottom: 1, borderColor: 'divider' }}>
         <Tab value="code" label="Code" />
         <Tab value="settings" label="Settings" />
+        <Tab value="triggers" label={{ automation: 'Workflows & button', scheduled: 'Schedule', api: 'Endpoint' }[f.category]} />
         <Tab value="versions" label="Versions" />
         <Tab value="runs" label="Runs" />
       </Tabs>
       {tab === 'code' && <CodeTab fn={f} isAdmin={isAdmin} />}
       {tab === 'settings' && <SettingsTab fn={f} isAdmin={isAdmin} />}
+      {tab === 'triggers' && <FunctionTriggers fn={f} isAdmin={isAdmin} />}
       {tab === 'versions' && <VersionsTab fn={f} isAdmin={isAdmin} />}
       {tab === 'runs' && <RunsTab fn={f} />}
       <PublishDialog fn={f} open={publishing} onClose={() => setPublishing(false)} />

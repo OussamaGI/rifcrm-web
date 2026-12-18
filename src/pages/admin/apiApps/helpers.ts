@@ -1,8 +1,8 @@
 import type { ScopeResource } from '../../../api/types';
 import { hasPermission } from '../../../utils/permissions';
 
-export const ACTION_ORDER = ['create', 'read', 'update', 'delete', 'export', 'view_all'] as const;
-export const ACTION_LABELS: Record<string, string> = { create: 'Create', read: 'Read', update: 'Edit', delete: 'Delete', export: 'Export', view_all: 'See all' };
+export const ACTION_ORDER = ['create', 'read', 'update', 'delete', 'export', 'view_all', 'invoke'] as const;
+export const ACTION_LABELS: Record<string, string> = { create: 'Create', read: 'Read', update: 'Edit', delete: 'Delete', export: 'Export', view_all: 'See all', invoke: 'Call' };
 
 export const SCOPE_GROUPS: { group: ScopeResource['group']; title: string }[] = [
   { group: 'system', title: 'General' },

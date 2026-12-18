@@ -23,6 +23,7 @@ import { FieldValue } from './FieldValue';
 import { formatDateTime, listColumns } from './fields';
 import { ModuleIcon } from './ModuleIcon';
 import { RecordFormDialog } from './RecordFormDialog';
+import { FunctionButtons } from './FunctionButtons';
 
 const isEmpty = (v: unknown) => v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length);
 
@@ -145,7 +146,8 @@ export function RecordDetailPage({ module }: { module: ModuleDef }) {
             <Typography color="text.secondary">{module.singularName}</Typography>
           </Box>
         </Stack>
-        <Stack direction="row" spacing={1}>
+        <Stack direction="row" useFlexGap sx={{ gap: 1, flexWrap: 'wrap' }}>
+          <FunctionButtons module={module.name} recordId={r.id} />
           {isLead && !converted && perm('update') && can('contacts:create') && (
             <Button variant="outlined" startIcon={<TransformOutlined />} onClick={() => setConverting(true)}>Convert</Button>
           )}
