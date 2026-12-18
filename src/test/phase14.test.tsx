@@ -110,7 +110,7 @@ describe('API reference', () => {
     const rows = within(table).getAllByRole('row').slice(1);
     expect(rows.map((r) => [within(r).getAllByRole('cell')[0]!.textContent, within(r).getAllByRole('cell')[3]!.textContent])).toEqual([
       ['Node.js', 'Available'],
-      ['Python', 'Coming'],
+      ['Python', 'Available'],
       ['PHP', 'Coming'],
       ['Java', 'Coming'],
     ]);

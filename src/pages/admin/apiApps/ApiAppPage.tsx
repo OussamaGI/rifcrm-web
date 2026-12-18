@@ -16,7 +16,7 @@ import { PageHeader } from '../../../components/PageHeader';
 import { ApiAppDialog } from './ApiAppDialog';
 import { apiBaseUrl, authorizeUrl, describeScopes, formatWhen, TYPE_LABELS } from './helpers';
 import { CopyField, SecretDialog } from './SecretDialog';
-import { CodeSnippet, nodeQuickStart } from './sdks';
+import { CodeSnippet, nodeQuickStart, pythonQuickStart } from './sdks';
 import { UsageCard } from './UsageCard';
 import { WebhooksCard } from './WebhooksCard';
 
@@ -35,7 +35,9 @@ const Detail = ({ label, children }: { label: string; children: React.ReactNode 
 
 const cardTitle = { title: { variant: 'h6', component: 'h2' } } as const;
 
-type Snippet = 'curl' | 'node';
+type Snippet = 'curl' | 'node' | 'python';
+
+const SNIPPET_LABELS: Record<Snippet, string> = { curl: 'curl', node: 'Node.js', python: 'Python' };
 
 /** Example requests for the app's developers. `api` is the API's address with /api/v1. */
 function quickStart(a: ApiApp, api: string) {
@@ -350,18 +352,19 @@ export function ApiAppPage() {
               Get a token, then call the API with it. Access tokens last one hour{usesSignIn ? '; refresh tokens, issued when a person approves the app, last 30 days from their last use' : ''}.
             </Typography>
             <CodeSnippet
-              label={snippet === 'curl' ? 'Quick start (curl)' : 'Quick start (Node.js)'}
-              code={snippet === 'curl' ? quickStart(a, api) : nodeQuickStart(a, api)}
+              label={`Quick start (${SNIPPET_LABELS[snippet]})`}
+              code={snippet === 'curl' ? quickStart(a, api) : snippet === 'node' ? nodeQuickStart(a, api) : pythonQuickStart(a, api)}
               toolbar={
                 <ToggleButtonGroup exclusive size="small" value={snippet} onChange={(_, v: Snippet | null) => v && setSnippet(v)} aria-label="Quick start language">
                   <ToggleButton value="curl">curl</ToggleButton>
                   <ToggleButton value="node">Node.js SDK</ToggleButton>
+                  <ToggleButton value="python">Python SDK</ToggleButton>
                 </ToggleButtonGroup>
               }
             />
-            {snippet === 'node' && (
+            {snippet !== 'curl' && (
               <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-                Python, PHP and Java SDKs are coming. See <Link component={RouterLink} to="/settings/api-apps/reference">Client SDKs</Link> on the API reference page.
+                PHP and Java SDKs are coming. See <Link component={RouterLink} to="/settings/api-apps/reference">Client SDKs</Link> on the API reference page.
               </Typography>
             )}
           </CardContent>

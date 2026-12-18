@@ -2,6 +2,15 @@
 
 One section per phase, newest first. Requirements are in `../AGENTS.md` and the structure in `README.md`.
 
+## Phase 15: Python SDK (2026-12-18)
+
+The web side of SDK-9 for the Python SDK (`../rifcrm-sdk/python`).
+
+- **Quick start** on each API app's page: a *Python SDK* choice beside curl and Node.js, with the app's client ID and the API's address filled in: client credentials for server apps, and the sign-in flow with PKCE (no secret for browser / mobile apps) when the app has redirect URIs. The note under it now says PHP and Java are coming.
+- **API reference:** Python is marked available in the *Client SDKs* table, and the example switches between Node.js and Python.
+- **Node.js quick start** installs `rifcrm-sdk-0.1.1.tgz`, the Node.js SDK's new version.
+- **Tests:** `phase15.test.tsx`; `phase18.test.tsx` now mocks the workflow that opens after *Create workflow*, which removes an unhandled error from the run. 127 tests across 20 files.
+
 ## Phase 19: More ways to run functions (2026-12-17)
 
 The web side of FN-12 to FN-15 (RifCRM v3, `../docs/spec-v3.md`).
