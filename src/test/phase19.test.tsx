@@ -66,7 +66,7 @@ function renderAt(path: string) {
       <NotifierProvider>
         <MemoryRouter initialEntries={[path]}>
           <Routes>
-            <Route path="/settings/automation/functions/:id" element={<FunctionPage />} />
+            <Route path="/settings/functions/:id" element={<FunctionPage />} />
             <Route path="/leads/:id" element={<FunctionButtons module="leads" recordId="l1" />} />
           </Routes>
         </MemoryRouter>
@@ -84,7 +84,7 @@ describe('Triggers tab', () => {
   it('saves a weekly schedule in the Admin’s time zone', async () => {
     const user = userEvent.setup();
     state.fn = { ...FN, category: 'scheduled', module: null, moduleLabel: null };
-    renderAt('/settings/automation/functions/f1?tab=triggers');
+    renderAt('/settings/functions/f1?tab=triggers');
     expect(await screen.findByRole('tab', { name: 'Schedule' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.queryByText('Button on records')).not.toBeInTheDocument();
     await user.click(await screen.findByRole('combobox', { name: 'Runs' }));
@@ -97,7 +97,7 @@ describe('Triggers tab', () => {
 
   it('sets up the record button with roles and a form', async () => {
     const user = userEvent.setup();
-    renderAt('/settings/automation/functions/f1?tab=triggers');
+    renderAt('/settings/functions/f1?tab=triggers');
     expect(await screen.findByRole('tab', { name: 'Workflows & button' })).toBeInTheDocument();
     expect(screen.queryByRole('combobox', { name: 'Runs' })).not.toBeInTheDocument();
     await user.click(await screen.findByRole('switch', { name: 'No button' }));
@@ -119,14 +119,14 @@ describe('Triggers tab', () => {
 
   it('shows how to call an API function', async () => {
     state.fn = { ...FN, category: 'api', module: null, moduleLabel: null };
-    renderAt('/settings/automation/functions/f1?tab=triggers');
+    renderAt('/settings/functions/f1?tab=triggers');
     expect(await screen.findByRole('tab', { name: 'Endpoint' })).toBeInTheDocument();
     expect(await screen.findByText('Callable now: it runs version 2.')).toBeInTheDocument();
     expect(await screen.findByLabelText('Endpoint (curl)')).toHaveTextContent('POST http://localhost:4000/api/v1/functions/score_lead/invoke');
   });
 
   it('labels runs by what started them', async () => {
-    renderAt('/settings/automation/functions/f1?tab=runs');
+    renderAt('/settings/functions/f1?tab=runs');
     const table = await screen.findByRole('table', { name: 'Function runs' });
     expect(await within(table).findByText('Button · v2')).toBeInTheDocument();
   });

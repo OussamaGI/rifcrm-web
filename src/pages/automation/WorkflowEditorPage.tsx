@@ -186,7 +186,7 @@ function RunHistory({ workflow }: { workflow: Workflow }) {
                             {ACTION_LABELS[a.type]}{a.name ? ` “${a.name}”` : ''}: {a.message}
                             {a.recordId && a.module && <> · <Link component={RouterLink} to={`/${a.module}/${a.recordId}`}>open</Link></>}
                             {a.functionRunId && functionOf(a.index) && can('functions:read') && (
-                              <> · <Link component={RouterLink} to={`/settings/automation/functions/${functionOf(a.index)}?tab=runs&run=${a.functionRunId}`}>function run</Link></>
+                              <> · <Link component={RouterLink} to={`/settings/functions/${functionOf(a.index)}?tab=runs&run=${a.functionRunId}`}>function run</Link></>
                             )}
                           </Typography>
                         ))}

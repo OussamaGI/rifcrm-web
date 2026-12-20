@@ -1,7 +1,8 @@
-import { Navigate, useLocation } from 'react-router';
+import { Navigate, generatePath, useLocation, useParams } from 'react-router';
 
-/** Redirects to `to`, keeping the query string (for moved pages). */
+/** Redirects to `to` (whose `:params` come from the current address), keeping the query string (for moved pages). */
 export function RedirectTo({ to }: { to: string }) {
   const { search } = useLocation();
-  return <Navigate to={to + search} replace />;
+  const params = useParams();
+  return <Navigate to={generatePath(to, params) + search} replace />;
 }

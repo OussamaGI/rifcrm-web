@@ -7,7 +7,15 @@ import HistoryOutlined from '@mui/icons-material/HistoryOutlined';
 import WidgetsOutlined from '@mui/icons-material/WidgetsOutlined';
 import AutoModeOutlined from '@mui/icons-material/AutoModeOutlined';
 import ApiOutlined from '@mui/icons-material/ApiOutlined';
+import CodeOutlined from '@mui/icons-material/CodeOutlined';
 import WebhookOutlined from '@mui/icons-material/WebhookOutlined';
+
+/** Something people look for that lives inside a page, so the search finds it (UX-22). */
+export interface SettingsFeature {
+  label: string;
+  /** Added to the page's address to open it, such as `?tab=templates`; without it the page itself opens. */
+  suffix?: string;
+}
 
 export interface SettingsSection {
   /** Path segment under /settings. */
@@ -16,6 +24,7 @@ export interface SettingsSection {
   description: string;
   icon: ReactNode;
   permission: string;
+  features?: SettingsFeature[];
 }
 
 export interface SettingsGroup {
@@ -28,29 +37,30 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
   {
     title: 'People and access',
     sections: [
-      { path: 'users', label: 'Users', description: 'Invite teammates, edit profiles and deactivate accounts.', icon: <PeopleOutline />, permission: 'users:read' },
-      { path: 'roles', label: 'Roles & Permissions', description: 'Control what each role can see and do.', icon: <AdminPanelSettingsOutlined />, permission: 'roles:read' },
+      { path: 'users', label: 'Users', description: 'Invite teammates, edit profiles and deactivate accounts.', icon: <PeopleOutline />, permission: 'users:read', features: [{ label: 'Invitations' }, { label: 'Managers' }] },
+      { path: 'roles', label: 'Roles & Permissions', description: 'Control what each role can see and do.', icon: <AdminPanelSettingsOutlined />, permission: 'roles:read', features: [{ label: 'Custom roles' }, { label: 'Data access' }] },
       { path: 'hierarchy', label: 'Reporting Hierarchy', description: 'Set who reports to whom, which decides who sees whose records.', icon: <AccountTreeOutlined />, permission: 'hierarchy:read' },
     ],
   },
   {
     title: 'Customization',
     sections: [
-      { path: 'modules', label: 'Modules & Fields', description: 'Add modules and fields, and design layouts.', icon: <WidgetsOutlined />, permission: 'modules:read' },
-      { path: 'automation', label: 'Automation', description: 'Workflows, field updates, email notifications, templates and functions.', icon: <AutoModeOutlined />, permission: 'automation:read' },
+      { path: 'modules', label: 'Modules & Fields', description: 'Add modules and fields, and design layouts.', icon: <WidgetsOutlined />, permission: 'modules:read', features: [{ label: 'Custom modules' }, { label: 'Custom fields' }, { label: 'Picklists' }, { label: 'Page layouts' }] },
+      { path: 'automation', label: 'Automation', description: 'Workflows, field updates, email notifications and templates.', icon: <AutoModeOutlined />, permission: 'automation:read', features: [{ label: 'Workflows' }, { label: 'Field updates', suffix: '?tab=field-updates' }, { label: 'Email notifications', suffix: '?tab=email-notifications' }, { label: 'Email templates', suffix: '?tab=templates' }] },
     ],
   },
   {
     title: 'Integrations',
     sections: [
-      { path: 'api-apps', label: 'API apps', description: 'Let other software use your CRM data through the REST API.', icon: <ApiOutlined />, permission: 'api_apps:read' },
-      { path: 'webhooks', label: 'Webhooks', description: 'Tell other software, such as Zapier, n8n or your own server, when records change.', icon: <WebhookOutlined />, permission: 'webhooks:read' },
+      { path: 'api-apps', label: 'API apps', description: 'Let other software use your CRM data through the REST API.', icon: <ApiOutlined />, permission: 'api_apps:read', features: [{ label: 'Client secrets' }, { label: 'API reference', suffix: '/reference' }, { label: 'SDKs', suffix: '/reference' }] },
+      { path: 'webhooks', label: 'Webhooks', description: 'Tell other software, such as Zapier, n8n or your own server, when records change.', icon: <WebhookOutlined />, permission: 'webhooks:read', features: [{ label: 'Delivery log' }] },
+      { path: 'functions', label: 'Functions', description: 'Write JavaScript that runs from workflows and buttons, on a schedule, or as an API endpoint.', icon: <CodeOutlined />, permission: 'functions:read', features: [{ label: 'Automation functions' }, { label: 'Scheduled functions' }, { label: 'API functions (FaaS)' }, { label: 'Record buttons' }] },
     ],
   },
   {
     title: 'Organization',
     sections: [
-      { path: 'organization', label: 'Organization', description: 'Your company name, workspace details and API access.', icon: <BusinessOutlined />, permission: 'organization:update' },
+      { path: 'organization', label: 'Organization', description: 'Your company name, workspace details and API access.', icon: <BusinessOutlined />, permission: 'organization:update', features: [{ label: 'Company name' }, { label: 'API access' }, { label: 'Turn functions on or off' }] },
       { path: 'audit-log', label: 'Audit Log', description: 'Security and administrative activity in your organization.', icon: <HistoryOutlined />, permission: 'audit_logs:read' },
     ],
   },
@@ -62,5 +72,33 @@ export const SETTINGS_SECTIONS = SETTINGS_GROUPS.flatMap((g) => g.sections);
 export function visibleSettings(can: (permission: string) => boolean): SettingsGroup[] {
   return SETTINGS_GROUPS
     .map((g) => ({ ...g, sections: g.sections.filter((s) => can(s.permission)) }))
+    .filter((g) => g.sections.length > 0);
+}
+
+export interface SettingsMatch extends SettingsSection {
+  /** The query matches the page's own name. */
+  byName: boolean;
+  /** The features that match the query. */
+  features: SettingsFeature[];
+}
+
+/** Lower case, without accents. */
+const fold = (text: string) => text.normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase();
+
+/** The pages matching every word of the query, by label, description, group or feature. An empty query keeps them all. */
+export function searchSettings(groups: SettingsGroup[], query: string): { title: string; sections: SettingsMatch[] }[] {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  const matches = (text: string) => words.every((w) => fold(text).includes(w));
+  return groups
+    .map((g) => ({
+      title: g.title,
+      sections: g.sections
+        .map((s) => ({
+          ...s,
+          byName: matches(s.label),
+          features: words.length ? (s.features ?? []).filter((f) => matches(f.label)) : [],
+        }))
+        .filter((s) => s.features.length > 0 || matches(`${s.label} ${s.description} ${g.title}`)),
+    }))
     .filter((g) => g.sections.length > 0);
 }

@@ -89,7 +89,7 @@ export function RunDetails({ run, functionId }: { run: FunctionRun; functionId: 
           </TableContainer>
         </Box>
       )}
-      <Typography variant="caption" color="text.secondary">Run {run.id} · started {formatDateTime(run.startedAt)} · <Link component={RouterLink} to={`/settings/automation/functions/${functionId}?tab=runs&run=${run.id}`}>permalink</Link></Typography>
+      <Typography variant="caption" color="text.secondary">Run {run.id} · started {formatDateTime(run.startedAt)} · <Link component={RouterLink} to={`/settings/functions/${functionId}?tab=runs&run=${run.id}`}>permalink</Link></Typography>
     </Stack>
   );
 }
@@ -358,7 +358,7 @@ function SettingsTab({ fn, isAdmin }: { fn: CrmFunctionDetail; isAdmin: boolean 
             if (confirm?.kind === 'delete') {
               await remove.mutateAsync(fn.id);
               notify('Function deleted');
-              navigate('/settings/automation?tab=functions');
+              navigate('/settings/functions');
             } else if (confirm?.kind === 'secret') {
               await deleteSecret.mutateAsync({ id: fn.id, name: confirm.name });
               notify('Secret deleted');
@@ -539,7 +539,7 @@ function PublishDialog({ fn, open, onClose }: { fn: CrmFunctionDetail; open: boo
   );
 }
 
-/** /settings/automation/functions/:id: code, test, settings, versions and runs of a function (FN-1 to FN-10). */
+/** /settings/functions/:id: code, test, settings, versions and runs of a function (FN-1 to FN-10). */
 export function FunctionPage() {
   const { id } = useParams();
   const isAdmin = useIsAdmin();
@@ -581,7 +581,7 @@ export function FunctionPage() {
         }
       />
       <Typography variant="body2" component="div" sx={{ mb: 2 }}>
-        <Link component={RouterLink} to="/settings/automation?tab=functions">All functions</Link>
+        <Link component={RouterLink} to="/settings/functions">All functions</Link>
         {' · '}<code>{f.name}</code> · <CategoryChip category={f.category} />{f.moduleLabel ? ` ${f.moduleLabel}` : ''} · runs with the Admin role, whoever triggers it
       </Typography>
       {!f.active && f.consecutiveFailures > 0 && (

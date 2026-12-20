@@ -96,7 +96,7 @@ export function OrganizationPage() {
             <Typography variant="h6" component="h2">Functions</Typography>
             <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
               Lets workflows run your functions. Turning it off stops every function at once: their runs are skipped until you turn it back on.
-              {can('functions:read') && <> Manage them in <Link component={RouterLink} to="/settings/automation?tab=functions">Automation → Functions</Link>.</>}
+              {can('functions:read') && <> Manage them in <Link component={RouterLink} to="/settings/functions">Integrations → Functions</Link>.</>}
             </Typography>
             <FormControlLabel
               control={<Switch checked={org.data.functionsEnabled} disabled={update.isPending} onChange={(e) => setFunctions(e.target.checked)} />}

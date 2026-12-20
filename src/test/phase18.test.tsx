@@ -101,7 +101,7 @@ function renderAt(path: string) {
         <MemoryRouter initialEntries={[path]}>
           <Routes>
             <Route path="/settings/automation" element={<AutomationPage />} />
-            <Route path="/settings/automation/functions/:id" element={<FunctionPage />} />
+            <Route path="/settings/functions/:id" element={<FunctionPage />} />
             <Route path="/settings/automation/workflows/:id" element={<WorkflowEditorPage />} />
           </Routes>
           <Location />
@@ -124,7 +124,7 @@ describe('Functions tab', () => {
     await screen.findByRole('link', { name: 'Score lead' });
     const table = screen.getByRole('table', { name: 'Functions' });
     const rows = within(table).getAllByRole('row').slice(1);
-    expect(within(rows[0]!).getByRole('link', { name: 'Score lead' })).toHaveAttribute('href', '/settings/automation/functions/f1');
+    expect(within(rows[0]!).getByRole('link', { name: 'Score lead' })).toHaveAttribute('href', '/settings/functions/f1');
     expect(within(rows[0]!).getByText('Version 2 · draft changed')).toBeInTheDocument();
     expect(within(rows[0]!).getByText('3 failed in 24 h')).toBeInTheDocument();
     expect(within(rows[1]!).getByText('Draft only', { selector: 'span' })).toBeInTheDocument();
@@ -141,7 +141,7 @@ describe('Functions tab', () => {
     await user.click(await screen.findByRole('option', { name: 'Leads' }));
     await user.click(within(dialog).getByRole('button', { name: 'Create function' }));
     await waitFor(() => expect(requests.find((r) => r.method === 'post' && r.url === '/functions')?.body).toEqual({ category: 'automation', label: 'Enrich company', name: 'enrich_company', module: 'leads', description: null }));
-    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/settings/automation/functions/f3'));
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/settings/functions/f3'));
   });
 
   it('is hidden without functions:read, and read-only without the Admin role', async () => {
@@ -166,12 +166,12 @@ describe('function page', () => {
   it('saves the draft, tests it, and shows the run with simulated writes', async () => {
     const user = userEvent.setup();
     // A function of a module needs a record to test with.
-    renderAt('/settings/automation/functions/f1');
+    renderAt('/settings/functions/f1');
     expect(await screen.findByRole('heading', { name: 'Score lead', level: 1 })).toBeInTheDocument();
     expect(screen.getByText('Version 2')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Run test' })).toBeDisabled();
 
-    renderAt('/settings/automation/functions/f4');
+    renderAt('/settings/functions/f4');
     expect(await screen.findByText(/Runs as when an API app calls it/)).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Request body (JSON)' })).toHaveValue('{}');
     const editor = await screen.findByRole('textbox', { name: 'Code of No module' });
@@ -191,7 +191,7 @@ describe('function page', () => {
 
   it('publishes with a note', async () => {
     const user = userEvent.setup();
-    renderAt('/settings/automation/functions/f1');
+    renderAt('/settings/functions/f1');
     await user.click(await screen.findByRole('button', { name: 'Publish' }));
     const dialog = await screen.findByRole('dialog', { name: 'Publish version 3' });
     expect(dialog).toHaveTextContent('Score new leads');
@@ -202,7 +202,7 @@ describe('function page', () => {
 
   it('manages settings and secrets, and lists the workflows using it', async () => {
     const user = userEvent.setup();
-    renderAt('/settings/automation/functions/f1?tab=settings');
+    renderAt('/settings/functions/f1?tab=settings');
     expect(await screen.findByRole('link', { name: 'Score new leads' })).toHaveAttribute('href', '/settings/automation/workflows/w1');
     expect(screen.getByRole('combobox', { name: 'Module' })).toHaveAttribute('aria-disabled', 'true');
     await user.type(screen.getByRole('combobox', { name: 'Allowed domains' }), '*.example.com{enter}');
@@ -225,7 +225,7 @@ describe('function page', () => {
 
   it('shows versions and restores one as the draft', async () => {
     const user = userEvent.setup();
-    renderAt('/settings/automation/functions/f1?tab=versions');
+    renderAt('/settings/functions/f1?tab=versions');
     expect(await screen.findByText('Better')).toBeInTheDocument();
     await user.click(screen.getAllByRole('button', { name: 'Restore as draft' })[1]!);
     await waitFor(() => expect(requests).toContainEqual({ method: 'post', url: '/functions/f1/versions/1/restore', body: undefined }));
@@ -233,7 +233,7 @@ describe('function page', () => {
 
   it('lists runs and opens one, keeping it in the address', async () => {
     const user = userEvent.setup();
-    renderAt('/settings/automation/functions/f1?tab=runs');
+    renderAt('/settings/functions/f1?tab=runs');
     const runs = await screen.findByRole('table', { name: 'Function runs' });
     expect(await within(runs).findByText('Line 3: TypeError: x is null')).toBeInTheDocument();
     await user.click(within(runs).getAllByRole('row')[1]!);
@@ -244,7 +244,7 @@ describe('function page', () => {
 
   it('is read-only with functions:read alone', async () => {
     auth.permissions = new Set(['functions:read']);
-    renderAt('/settings/automation/functions/f1');
+    renderAt('/settings/functions/f1');
     expect(await screen.findByRole('textbox', { name: 'Code of Score lead' })).toHaveAttribute('readonly');
     expect(screen.queryByRole('button', { name: 'Publish' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Save draft' })).not.toBeInTheDocument();
@@ -265,7 +265,7 @@ describe('Run a function in workflows', () => {
     await user.click(within(action).getByRole('combobox', { name: 'Function' }));
     expect(await screen.findByRole('option', { name: 'Draft only (not published) · off' })).toHaveAttribute('aria-disabled', 'true');
     await user.click(screen.getByRole('option', { name: 'Score lead (version 2)' }));
-    expect(within(action).getByRole('link', { name: 'Open “Score lead”' })).toHaveAttribute('href', '/settings/automation/functions/f1');
+    expect(within(action).getByRole('link', { name: 'Open “Score lead”' })).toHaveAttribute('href', '/settings/functions/f1');
     await user.click(screen.getByRole('button', { name: 'Create workflow' }));
     await waitFor(() => expect(requests.find((r) => r.method === 'post' && r.url === '/automation/workflows')?.body).toMatchObject({ actions: [{ type: 'function', functionId: 'f1', applyUpdates: true }] }));
   });

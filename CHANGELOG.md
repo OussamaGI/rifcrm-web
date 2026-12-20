@@ -2,6 +2,15 @@
 
 One section per phase, newest first. Requirements are in `../AGENTS.md` and the structure in `README.md`.
 
+## Phase 20: UI/UX improvements (in progress, started 2026-12-19)
+
+One page at a time from the Figma designs. First, Settings (UX-21 to UX-23).
+
+- **Settings page:** one shadowed card per group (*People and access*, *Customization*, *Integrations*, *Organization*) listing links to its pages, instead of one card per page. A page's description shows on hover or focus. Four cards per row from 1200 px, then two, and one on phones.
+- **Settings side navigation** (`SettingsNav.tsx`) on `/settings` and every page under it, in place of the CRM's: all pages by group, *Back to CRM*, and a search that also finds the features inside pages (`features` in `sections.tsx`) and opens them directly. On phones the Settings page has the search above its cards.
+- **Functions** have their own page under *Settings → Integrations* (`/settings/functions`, `FunctionsPage`), beside the tab in Automation. Function pages moved to `/settings/functions/:id`; the old addresses redirect (`RedirectTo` now fills in `:params`).
+- **Tests:** `phase20.test.tsx`. The suite's time limit per test is 15 s, since long form tests slow down as the suite grows. 136 tests across 21 files.
+
 ## Phase 15: Python SDK (2026-12-18)
 
 The web side of SDK-9 for the Python SDK (`../rifcrm-sdk/python`).

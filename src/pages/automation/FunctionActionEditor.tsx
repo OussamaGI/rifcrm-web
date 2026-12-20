@@ -30,7 +30,7 @@ export function FunctionActionEditor({ n, module, action, deleteOnly, onChange }
       {deleteOnly && <Typography variant="caption" color="text.secondary">A deleted record can't be updated; the function still receives it.</Typography>}
       {chosen && (
         <Typography variant="body2">
-          <Link component={RouterLink} to={`/settings/automation/functions/${chosen.id}`}>Open “{chosen.label}”</Link>
+          <Link component={RouterLink} to={`/settings/functions/${chosen.id}`}>Open “{chosen.label}”</Link>
           {chosen.hasDraftChanges && chosen.publishedVersion ? ' · its draft has unpublished changes' : ''}
         </Typography>
       )}

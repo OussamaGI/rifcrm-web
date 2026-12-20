@@ -85,7 +85,7 @@ function NewFunctionDialog({ open, modules, onClose }: { open: boolean; modules:
     try {
       const fn = await create.mutateAsync({ category, label: label.trim(), name: shownName, module: category === 'automation' ? module : null, description: description.trim() || null });
       close();
-      navigate(`/settings/automation/functions/${fn.id}`);
+      navigate(`/settings/functions/${fn.id}`);
     } catch (err) {
       const details = errorDetails(err);
       setErrors(details.length ? details.map((d) => d.message) : [errorMessage(err)]);
@@ -144,7 +144,7 @@ function versionChip(f: CrmFunction) {
   return <Chip size="small" variant="outlined" label={`Version ${f.publishedVersion}${f.hasDraftChanges ? ' · draft changed' : ''}`} />;
 }
 
-/** Settings → Automation → Functions (FN-1). */
+/** The list of functions: Settings → Functions, and a tab of the Automation page (FN-1). */
 export function FunctionsTab({ modules }: { modules: ModuleDef[] }) {
   const isAdmin = useIsAdmin();
   const fns = useFunctions();
@@ -174,9 +174,9 @@ export function FunctionsTab({ modules }: { modules: ModuleDef[] }) {
             </TableHead>
             <TableBody>
               {list.map((f) => (
-                <TableRow key={f.id} hover sx={{ cursor: 'pointer' }} onClick={() => navigate(`/settings/automation/functions/${f.id}`)}>
+                <TableRow key={f.id} hover sx={{ cursor: 'pointer' }} onClick={() => navigate(`/settings/functions/${f.id}`)}>
                   <TableCell>
-                    <Link component={RouterLink} to={`/settings/automation/functions/${f.id}`} onClick={(e) => e.stopPropagation()} sx={{ fontWeight: 600 }}>{f.label}</Link>
+                    <Link component={RouterLink} to={`/settings/functions/${f.id}`} onClick={(e) => e.stopPropagation()} sx={{ fontWeight: 600 }}>{f.label}</Link>
                     <Typography variant="caption" color="text.secondary" sx={{ display: 'block', fontFamily: 'monospace' }}>{f.name}</Typography>
                     {(f.schedule || f.button) && (
                       <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>

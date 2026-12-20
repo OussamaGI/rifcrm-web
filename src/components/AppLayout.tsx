@@ -14,6 +14,7 @@ import { ModuleIcon } from '../crm/ModuleIcon';
 import { NotificationBell } from './NotificationBell';
 import { UserAvatar } from './UserAvatar';
 import { fullName } from '../utils/validation';
+import { SettingsNav } from '../pages/settings/SettingsNav';
 import { visibleSettings } from '../pages/settings/sections';
 
 const DRAWER_WIDTH = 240;
@@ -128,7 +129,8 @@ export function AppLayout() {
           ModalProps={{ keepMounted: true }}
           sx={{ '& .MuiDrawer-paper': { width: DRAWER_WIDTH, boxSizing: 'border-box' } }}
         >
-          {drawer}
+          {/* Settings has its own navigation, with a search (UX-22). */}
+          {inSettings && hasSettings ? <SettingsNav onNavigate={() => setMobileOpen(false)} /> : drawer}
         </Drawer>
       </Box>
 
