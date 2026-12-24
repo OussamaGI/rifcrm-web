@@ -25,6 +25,7 @@ import { CreateRecordEditor } from '../automation/ActionEditors';
 import { FunctionActionEditor } from '../automation/FunctionActionEditor';
 import { SavedActionPicker } from '../automation/SavedActions';
 import { RESULT_LABELS } from '../automation/helpers';
+import { TransitionColor } from './TransitionColor';
 import { CriteriaEditor } from './CriteriaEditor';
 
 export const MAX_DURING_FIELDS = 20;
@@ -90,6 +91,7 @@ export function TransitionPanel({ module, modules, field, stateValues, transitio
         <TextField label="Label" size="small" value={t.label} onChange={(e) => set({ label: e.target.value })} slotProps={{ htmlInput: { maxLength: 50 } }} required sx={{ flex: 1 }} helperText="The button people press" />
         {editable && <Tooltip title="Delete transition"><IconButton aria-label="Delete transition" onClick={onDelete}><DeleteOutline /></IconButton></Tooltip>}
       </Stack>
+      <TransitionColor value={t.color} onChange={(color) => set({ color })} disabled={!editable} />
       <Tabs value={tab} onChange={(_e, v) => setTab(v)} aria-label="Transition settings" variant="fullWidth">
         <Tab value="before" label="Before" />
         <Tab value="during" label="During" />

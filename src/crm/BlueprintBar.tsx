@@ -20,7 +20,7 @@ import { useNotify } from '../components/Notifier';
 import { useFullScreenDialog } from '../components/useFullScreenDialog';
 import { buildSchema, formatDateTime, fromFormValue, initialValues, type FormValue } from './fields';
 import { FieldInput } from './FieldInput';
-import { describeFrom } from '../pages/blueprints/flow';
+import { describeFrom, textOn, transitionColor } from '../pages/blueprints/flow';
 
 const BlueprintCanvas = lazy(() => import('../pages/blueprints/BlueprintCanvas'));
 const MAX_NOTE = 5000;
@@ -161,7 +161,18 @@ export function BlueprintBars({ module, record, blueprints }: { module: ModuleDe
             </Stack>
             <Stack direction="row" useFlexGap sx={{ gap: 1, flexWrap: 'wrap' }}>
               {bp.transitions.map((t) => (
-                <Button key={t.id} size="small" variant="outlined" endIcon={<ArrowForward />} onClick={() => press(t)}>{t.label}</Button>
+                <Button
+                  key={t.id}
+                  size="small"
+                  variant="contained"
+                  disableElevation
+                  endIcon={<ArrowForward />}
+                  onClick={() => press(t)}
+                  // The transition's colour from the designer (blue by default).
+                  sx={{ bgcolor: transitionColor(t), color: textOn(transitionColor(t)), '&:hover': { bgcolor: transitionColor(t), filter: 'brightness(0.9)' } }}
+                >
+                  {t.label}
+                </Button>
               ))}
               {!bp.transitions.length && <Typography variant="caption" color="text.secondary">No transition available to you now</Typography>}
             </Stack>

@@ -27,7 +27,7 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { useNotify } from '../../components/Notifier';
 import { PageHeader } from '../../components/PageHeader';
 import { useFullScreenDialog } from '../../components/useFullScreenDialog';
-import { autoLayout, describeFrom, STATE_DRAG_TYPE } from './flow';
+import { autoLayout, describeFrom, STATE_DRAG_TYPE, transitionColor } from './flow';
 import { BlueprintRuns } from './BlueprintRuns';
 import { CriteriaEditor } from './CriteriaEditor';
 import { roleList, rolesByLayout } from './layoutUse';
@@ -263,7 +263,7 @@ export function BlueprintPage() {
               <TableBody>
                 {draft.transitions.map((t) => (
                   <TableRow key={t.id} hover selected={selected?.kind === 'transition' && selected.id === t.id}>
-                    <TableCell><Button size="small" onClick={() => setSelected({ kind: 'transition', id: t.id })}>{t.label || '(no label)'}</Button></TableCell>
+                    <TableCell><Button size="small" startIcon={<Box component="span" aria-hidden sx={{ width: 10, height: 10, borderRadius: '50%', bgcolor: transitionColor(t) }} />} onClick={() => setSelected({ kind: 'transition', id: t.id })}>{t.label || '(no label)'}</Button></TableCell>
                     <TableCell>{describeFrom(t)}</TableCell>
                     <TableCell>{t.to}</TableCell>
                     <TableCell sx={{ display: { xs: 'none', sm: 'table-cell' } }}>{describeWho(t, people, roleNames)}</TableCell>

@@ -260,6 +260,19 @@ describe('blueprint designer', () => {
     expect(screen.queryByRole('tab', { name: 'Before' })).not.toBeInTheDocument();
   });
 
+  it('colours transitions blue by default and saves a chosen colour', async () => {
+    const user = userEvent.setup();
+    phoneWidth();
+    renderAt('/settings/blueprints/b1');
+    await user.click(await screen.findByRole('button', { name: 'Add transition' }));
+    const colours = screen.getByRole('radiogroup', { name: 'Colour' });
+    expect(within(colours).getByRole('radio', { name: 'Blue' })).toHaveAttribute('aria-checked', 'true');
+    await user.click(within(colours).getByRole('radio', { name: 'Green' }));
+    expect(within(colours).getByRole('radio', { name: 'Green' })).toHaveAttribute('aria-checked', 'true');
+    await user.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect((requests.find((r) => r.method === 'patch')?.body as { transitions: { color: string | null }[] }).transitions.at(-1)?.color).toBe('#2e7d32'));
+  });
+
   it('shows the status, not a switch, on the blueprint page', async () => {
     renderAt('/settings/blueprints/b1');
     await screen.findByRole('region', { name: 'Blueprint details' });
@@ -290,7 +303,7 @@ describe('record page', () => {
     flow: { states: BP.states, transitions: [{ id: 't1', label: 'Contact', from: ['New'], to: 'Contacted' }, { id: 't2', label: 'Disqualify', from: null, to: 'Unqualified' }] },
     transitions: [
       { id: 't1', label: 'Contact', to: 'Contacted', fields: [], note: 'required' },
-      { id: 't2', label: 'Disqualify', to: 'Unqualified', fields: [], note: 'off' },
+      { id: 't2', label: 'Disqualify', to: 'Unqualified', color: '#d32f2f', fields: [], note: 'off' },
     ],
   }];
 
@@ -299,6 +312,9 @@ describe('record page', () => {
     renderAt('/leads/l1', <BlueprintBars module={leads} record={record} blueprints={BARS} />);
     const bar = await screen.findByRole('region', { name: 'Blueprint Lead qualification' });
     expect(within(bar).getByText('New')).toBeInTheDocument();
+    // Each button has its transition's colour: blue by default.
+    expect(within(bar).getByRole('button', { name: 'Contact' })).toHaveStyle({ backgroundColor: 'rgb(25, 118, 210)' });
+    expect(within(bar).getByRole('button', { name: 'Disqualify' })).toHaveStyle({ backgroundColor: 'rgb(211, 47, 47)' });
     await user.click(within(bar).getByRole('button', { name: 'Contact' }));
     const dialog = await screen.findByRole('dialog', { name: 'Contact' });
     await user.type(within(dialog).getByRole('textbox', { name: 'Note' }), 'Left a voicemail');

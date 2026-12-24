@@ -990,6 +990,8 @@ export interface BlueprintTransition {
   to: string;
   /** Drawn from the common node: with every state (`from` null) or with the states in `from`. */
   common?: boolean;
+  /** #rrggbb; null: the default blue. */
+  color?: string | null;
   before: { owner: boolean; userIds: string[]; roleIds: string[]; criteria: ViewFilter[] };
   during: { fields: { field: string; required: boolean }[]; note: NoteMode };
   after: { actions: BlueprintAction[] };
@@ -1044,6 +1046,7 @@ export interface UsableTransition {
   id: string;
   label: string;
   to: string;
+  color?: string | null;
   fields: { field: string; label: string; type: string; required: boolean }[];
   note: NoteMode;
 }
@@ -1052,6 +1055,6 @@ export interface UsableTransition {
 export interface RecordBlueprint {
   blueprint: { id: string; name: string; field: string; fieldLabel: string };
   state: string;
-  flow: { states: BlueprintState[]; transitions: { id: string; label: string; from: string[] | null; to: string; common?: boolean }[] };
+  flow: { states: BlueprintState[]; transitions: { id: string; label: string; from: string[] | null; to: string; common?: boolean; color?: string | null }[] };
   transitions: UsableTransition[];
 }

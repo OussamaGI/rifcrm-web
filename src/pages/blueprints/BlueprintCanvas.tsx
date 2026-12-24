@@ -12,7 +12,7 @@ import {
 } from '@xyflow/react';
 import '@xyflow/react/dist/style.css';
 import { Box, Typography, useTheme } from '@mui/material';
-import { ANY_STATE, isCommon, STATE_DRAG_TYPE, type CanvasState, type CanvasTransition } from './flow';
+import { ANY_STATE, isCommon, STATE_DRAG_TYPE, textOn, transitionColor, type CanvasState, type CanvasTransition } from './flow';
 
 export { ANY_STATE, autoLayout, STATE_DRAG_TYPE } from './flow';
 
@@ -104,12 +104,14 @@ function Canvas({ states, transitions, current, counts, editable, selected, onSe
         // Common transitions get one dashed arrow from the common node, with the states they apply to.
         (isCommon(t) ? [ANY_STATE] : t.from!).map((f) => {
           const active = selected?.kind === 'transition' && selected.id === t.id;
-          const color = active ? theme.palette.primary.main : theme.palette.text.secondary;
+          const color = transitionColor(t);
           return {
             id: `${t.id}:${f}`, source: f, target: t.to, data: { transitionId: t.id },
             label: f === ANY_STATE && t.from ? `${t.label} (${t.from.length > 3 ? `${t.from.length} states` : t.from.join(', ')})` : t.label,
-            markerEnd: { type: MarkerType.ArrowClosed, color }, style: { stroke: color, strokeWidth: active ? 2.5 : 1.5, strokeDasharray: isCommon(t) ? '6 4' : undefined },
-            labelStyle: { fontWeight: 600, fontSize: 12 }, labelBgPadding: [6, 3] as [number, number], labelBgBorderRadius: 4,
+            markerEnd: { type: MarkerType.ArrowClosed, color }, style: { stroke: color, strokeWidth: active ? 3 : 1.5, strokeDasharray: isCommon(t) ? '6 4' : undefined },
+            // The label is a pill in the transition's colour; the selected one gets an outline.
+            labelStyle: { fontWeight: 600, fontSize: 12, fill: textOn(color) }, labelBgPadding: [8, 4] as [number, number], labelBgBorderRadius: 10,
+            labelBgStyle: { fill: color, stroke: active ? theme.palette.text.primary : 'none', strokeWidth: 2 },
           };
         }),
       ),

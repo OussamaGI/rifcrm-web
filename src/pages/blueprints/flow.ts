@@ -22,7 +22,35 @@ export interface CanvasTransition {
   from: string[] | null;
   to: string;
   common?: boolean;
+  /** #rrggbb; null or missing: the default blue. */
+  color?: string | null;
 }
+
+/** Transitions are blue unless an admin picks another colour. */
+export const DEFAULT_TRANSITION_COLOR = '#1976d2';
+/** Colours offered for transitions; each keeps white text readable (contrast of 4.5 or more). */
+export const TRANSITION_COLORS = [
+  { value: '#1976d2', name: 'Blue' },
+  { value: '#3949ab', name: 'Indigo' },
+  { value: '#7b1fa2', name: 'Purple' },
+  { value: '#c2185b', name: 'Pink' },
+  { value: '#d32f2f', name: 'Red' },
+  { value: '#bf360c', name: 'Orange' },
+  { value: '#2e7d32', name: 'Green' },
+  { value: '#00796b', name: 'Teal' },
+  { value: '#6d4c41', name: 'Brown' },
+  { value: '#546e7a', name: 'Grey' },
+];
+export const transitionColor = (t: { color?: string | null }) => t.color || DEFAULT_TRANSITION_COLOR;
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+};
+/** White or near-black, whichever reads better on the colour (custom colours can be light). */
+export const textOn = (hex: string) => {
+  const l = luminance(hex);
+  return (1.05 / (l + 0.05)) >= ((l + 0.05) / 0.05) ? '#ffffff' : '#1a1a1a';
+};
 
 /** Places states in columns by their distance from a start state (the automatic layout). */
 export function autoLayout(states: CanvasState[], transitions: CanvasTransition[]): CanvasState[] {
