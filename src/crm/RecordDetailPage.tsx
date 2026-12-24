@@ -24,6 +24,10 @@ import { formatDateTime, listColumns } from './fields';
 import { ModuleIcon } from './ModuleIcon';
 import { RecordFormDialog } from './RecordFormDialog';
 import { FunctionButtons } from './FunctionButtons';
+import { useRecordTransitions } from '../api/blueprints';
+import { BlueprintBars, BlueprintHistoryCard } from './BlueprintBar';
+import { ChangeLayoutDialog } from './ChangeLayoutDialog';
+import { NotesCard } from './NotesCard';
 
 const isEmpty = (v: unknown) => v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length);
 
@@ -99,6 +103,8 @@ export function RecordDetailPage({ module }: { module: ModuleDef }) {
   const modules = useModules();
   const record = useRecord(module.name, id);
   const related = useRelated(module.name, id!);
+  const blueprints = useRecordTransitions(module.name, id!);
+  const [changingLayout, setChangingLayout] = useState(false);
   const remove = useDeleteRecord(module.name);
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
@@ -109,6 +115,8 @@ export function RecordDetailPage({ module }: { module: ModuleDef }) {
   if (record.isLoading) return <Box sx={{ display: 'grid', placeItems: 'center', py: 10 }}><CircularProgress /></Box>;
   if (record.isError) return errorCode(record.error) === 'NOT_FOUND' ? <NotFoundPage /> : <Alert severity="error">{errorMessage(record.error)}</Alert>;
   const r = record.data!;
+  // BP-9: the field of a blueprint the record is in changes only through its transitions.
+  const lockedFields = Object.fromEntries((blueprints.data ?? []).map((b) => [b.blueprint.field, `Changes through the blueprint "${b.blueprint.name}"`]));
   const isLead = module.name === 'leads';
   const converted = isLead && r.data.status === 'Converted';
 
@@ -164,8 +172,13 @@ export function RecordDetailPage({ module }: { module: ModuleDef }) {
         </Alert>
       )}
 
-      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', lg: '2fr 1fr' }, alignItems: 'start' }}>
-        <Sections module={module} record={r} />
+      {!!blueprints.data?.length && <BlueprintBars module={module} record={r} blueprints={blueprints.data} />}
+
+      <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 2fr) minmax(0, 1fr)' }, alignItems: 'start' }}>
+        <Stack spacing={2} sx={{ minWidth: 0 }}>
+          <Sections module={module} record={r} />
+          <NotesCard module={module.name} recordId={r.id} canAdd={perm('update')} />
+        </Stack>
         <Stack spacing={2}>
           <Card variant="outlined">
             <CardHeader title="Record info" slotProps={{ title: { variant: 'subtitle1', sx: { fontWeight: 600 } } }} />
@@ -181,6 +194,15 @@ export function RecordDetailPage({ module }: { module: ModuleDef }) {
                     </Stack>
                   ) : <Typography variant="body2" color="text.disabled">Unassigned</Typography>}
                 </Box>
+                {r.layout && (
+                  <Box>
+                    <Typography variant="caption" color="text.secondary">Layout</Typography>
+                    <Stack direction="row" spacing={1} sx={{ alignItems: 'baseline' }}>
+                      <Typography variant="body2">{r.layout.name}</Typography>
+                      {can('modules:update') && <Link component="button" type="button" variant="body2" onClick={() => setChangingLayout(true)}>Change</Link>}
+                    </Stack>
+                  </Box>
+                )}
                 <Box>
                   <Typography variant="caption" color="text.secondary">Created</Typography>
                   <Typography variant="body2">{formatDateTime(r.createdAt)}{r.createdBy ? ` by ${fullName(r.createdBy)}` : ''}</Typography>
@@ -192,6 +214,7 @@ export function RecordDetailPage({ module }: { module: ModuleDef }) {
               </Stack>
             </CardContent>
           </Card>
+          <BlueprintHistoryCard module={module} recordId={r.id} />
           {related.isError && <Alert severity="error">{errorMessage(related.error)}</Alert>}
           {related.data
             // Hide empty links maintained by the system (e.g. leads converted into this account).
@@ -208,7 +231,8 @@ export function RecordDetailPage({ module }: { module: ModuleDef }) {
         </Stack>
       </Box>
 
-      <RecordFormDialog module={module} open={editing} record={r} onClose={() => setEditing(false)} />
+      <RecordFormDialog module={module} open={editing} record={r} lockedFields={lockedFields} onClose={() => setEditing(false)} />
+      {can('modules:update') && <ChangeLayoutDialog module={module} record={r} open={changingLayout} onClose={() => setChangingLayout(false)} />}
       {quickAdd && (
         <RecordFormDialog module={quickAdd.module} open preset={quickAdd.preset} presetRefs={quickAdd.presetRefs} onClose={() => setQuickAdd(null)} />
       )}

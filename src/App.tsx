@@ -27,6 +27,8 @@ const SettingsPage = lazy(() => import('./pages/settings/SettingsPage').then((m)
 const SettingsSectionLayout = lazy(() => import('./pages/settings/SettingsPage').then((m) => ({ default: m.SettingsSectionLayout })));
 const ApiAppsPage = lazy(() => import('./pages/admin/apiApps/ApiAppsPage').then((m) => ({ default: m.ApiAppsPage })));
 const ApiReferencePage = lazy(() => import('./pages/admin/apiApps/ApiReferencePage').then((m) => ({ default: m.ApiReferencePage })));
+const BlueprintsPage = lazy(() => import('./pages/blueprints/BlueprintsPage').then((m) => ({ default: m.BlueprintsPage })));
+const BlueprintPage = lazy(() => import('./pages/blueprints/BlueprintPage').then((m) => ({ default: m.BlueprintPage })));
 const WebhooksPage = lazy(() => import('./pages/admin/webhooks/WebhooksPage').then((m) => ({ default: m.WebhooksPage })));
 const WebhookPage = lazy(() => import('./pages/admin/webhooks/WebhookPage').then((m) => ({ default: m.WebhookPage })));
 const WebhookEditorPage = lazy(() => import('./pages/admin/webhooks/WebhookEditorPage').then((m) => ({ default: m.WebhookEditorPage })));
@@ -88,6 +90,8 @@ export function App() {
               <Route path="modules/:name" element={<RequirePermission permission="modules:read"><ModuleBuilderPage /></RequirePermission>} />
               <Route path="automation" element={<RequirePermission permission="automation:read"><AutomationPage /></RequirePermission>} />
               <Route path="automation/workflows/:id" element={<RequirePermission permission="automation:read"><WorkflowEditorPage /></RequirePermission>} />
+              <Route path="blueprints" element={<RequirePermission permission="blueprints:read"><BlueprintsPage /></RequirePermission>} />
+              <Route path="blueprints/:id" element={<RequirePermission permission="blueprints:read"><BlueprintPage /></RequirePermission>} />
               <Route path="functions" element={<RequirePermission permission="functions:read"><FunctionsPage /></RequirePermission>} />
               <Route path="functions/:id" element={<RequirePermission permission="functions:read"><FunctionPage /></RequirePermission>} />
               {/* Old address of function pages (before UX-23), still used by notifications. */}

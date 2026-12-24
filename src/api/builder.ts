@@ -25,6 +25,8 @@ export interface FieldPayload {
   helpText?: string | null;
   defaultValue?: unknown;
   options?: FieldOptions;
+  /** Picklists: values renamed in `options.values`, which records and blueprints follow (BP-3). */
+  renameValues?: { from: string; to: string }[];
 }
 
 export interface LayoutPayload {
@@ -116,10 +118,11 @@ export interface LayoutDefPayload {
   roleIds?: string[];
 }
 
-export const useLayouts = (moduleName: string) =>
+export const useLayouts = (moduleName: string, enabled = true) =>
   useQuery({
     queryKey: ['builder', 'layouts', moduleName],
     queryFn: async () => (await api.get<{ data: LayoutDef[] }>(`/modules/${moduleName}/layouts`)).data.data,
+    enabled: enabled && !!moduleName,
   });
 
 export const useSaveLayoutDef = (moduleName: string) => {

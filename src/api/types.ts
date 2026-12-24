@@ -243,6 +243,8 @@ export interface CrmRecord {
   data: RecordData;
   refs: Record<string, RecordRef | null>;
   owner: RecordUser | null;
+  /** The layout whose blueprints the record follows (UX-24); `standard` for the standard layout. */
+  layout?: { id: string; name: string };
   createdBy: RecordUser | null;
   updatedBy: RecordUser | null;
   createdAt: string;
@@ -428,7 +430,8 @@ export interface Workflow {
 
 export interface ActionResult {
   index: number;
-  type: WorkflowAction['type'];
+  /** `webhook` only in blueprint runs. */
+  type: WorkflowAction['type'] | 'webhook';
   /** Saved actions: their name when the run happened. */
   name?: string;
   status: 'done' | 'skipped' | 'failed';
@@ -950,3 +953,105 @@ export interface ButtonPressResult {
   updated: string[];
 }
 
+
+// ---------------------------------------------------------------------------
+// Notes (MOD-12) and blueprints (Phase 21)
+// ---------------------------------------------------------------------------
+
+export interface RecordNote {
+  id: string;
+  body: string;
+  author: { id: string; firstName: string; lastName: string; avatarUrl: string | null } | null;
+  /** Set when a blueprint transition added the note: it can't be edited. */
+  transition: { blueprintId: string; id: string; label: string } | null;
+  canEdit: boolean;
+  canDelete: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type NoteMode = 'off' | 'optional' | 'required';
+
+export interface BlueprintState {
+  value: string;
+  start: boolean;
+  x: number;
+  y: number;
+}
+
+/** A blueprint's After action: a workflow action, or sending to a general webhook. */
+export type BlueprintAction = WorkflowAction | { type: 'webhook'; webhookId: string };
+
+export interface BlueprintTransition {
+  id: string;
+  label: string;
+  /** States it starts from; null: common with every state. */
+  from: string[] | null;
+  to: string;
+  /** Drawn from the common node: with every state (`from` null) or with the states in `from`. */
+  common?: boolean;
+  before: { owner: boolean; userIds: string[]; roleIds: string[]; criteria: ViewFilter[] };
+  during: { fields: { field: string; required: boolean }[]; note: NoteMode };
+  after: { actions: BlueprintAction[] };
+}
+
+export interface BlueprintSummary {
+  id: string;
+  name: string;
+  description: string | null;
+  module: { name: string; displayName: string; singularName: string };
+  layout: { id: string; name: string };
+  field: { name: string; label: string; values: string[] };
+  isActive: boolean;
+  activatedAt: string | null;
+  stateCount: number;
+  transitionCount: number;
+  recordCount: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Blueprint extends BlueprintSummary {
+  criteria: ViewFilter[];
+  states: BlueprintState[];
+  transitions: BlueprintTransition[];
+  /** Records in each state. */
+  counts: Record<string, number>;
+}
+
+export interface BlueprintMove {
+  id: string;
+  kind: 'transition' | 'automation';
+  blueprint: { id: string; name: string };
+  transition: { id: string; label: string | null } | null;
+  from: string | null;
+  to: string | null;
+  user: { id: string; firstName: string; lastName: string } | null;
+  /** The automation that set the field (kind automation). */
+  via: string | null;
+  changes: Record<string, { from: unknown; to: unknown }>;
+  note: { id: string; body: string } | null;
+  record: { id: string; title: string };
+  status: 'none' | 'pending' | 'running' | 'done' | 'failed' | 'skipped';
+  message: string | null;
+  results: ActionResult[];
+  createdAt: string;
+  finishedAt: string | null;
+}
+
+/** A transition the user may use now, with what it asks for. */
+export interface UsableTransition {
+  id: string;
+  label: string;
+  to: string;
+  fields: { field: string; label: string; type: string; required: boolean }[];
+  note: NoteMode;
+}
+
+/** A blueprint the record is in (GET /{module}/{id}/transitions). */
+export interface RecordBlueprint {
+  blueprint: { id: string; name: string; field: string; fieldLabel: string };
+  state: string;
+  flow: { states: BlueprintState[]; transitions: { id: string; label: string; from: string[] | null; to: string; common?: boolean }[] };
+  transitions: UsableTransition[];
+}

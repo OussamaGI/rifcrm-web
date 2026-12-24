@@ -17,6 +17,9 @@ import { fullName } from '../utils/validation';
 import { SettingsNav } from '../pages/settings/SettingsNav';
 import { visibleSettings } from '../pages/settings/sections';
 
+/** Pages shown full width, with the navigation behind the menu button (the blueprint designer). */
+const FULL_PAGE = [/^\/settings\/blueprints\/[^/]+$/];
+
 const DRAWER_WIDTH = 240;
 
 interface NavItem {
@@ -39,6 +42,10 @@ export function AppLayout() {
   const inSettings = pathname === '/settings' || pathname.startsWith('/settings/');
   const theme = useTheme();
   const isDesktop = useMediaQuery(theme.breakpoints.up('md'));
+  // The navigation is pinned on wide screens, except on full-page views.
+  const fullPage = FULL_PAGE.some((re) => re.test(pathname));
+  const pinned = isDesktop && !fullPage;
+  const shift = fullPage ? {} : { md: `calc(100% - ${DRAWER_WIDTH}px)` };
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuAnchor, setMenuAnchor] = useState<HTMLElement | null>(null);
   const modules = useModules();
@@ -80,9 +87,9 @@ export function AppLayout() {
 
   return (
     <Box sx={{ display: 'flex', minHeight: '100vh' }}>
-      <AppBar position="fixed" color="inherit" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider', width: { md: `calc(100% - ${DRAWER_WIDTH}px)` }, ml: { md: `${DRAWER_WIDTH}px` } }}>
+      <AppBar position="fixed" color="inherit" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider', width: shift, ml: fullPage ? 0 : { md: `${DRAWER_WIDTH}px` } }}>
         <Toolbar>
-          {!isDesktop && (
+          {!pinned && (
             <IconButton edge="start" aria-label="Open navigation" onClick={() => setMobileOpen(true)} sx={{ mr: 1 }}>
               <MenuIcon />
             </IconButton>
@@ -121,10 +128,10 @@ export function AppLayout() {
         </Toolbar>
       </AppBar>
 
-      <Box sx={{ width: { md: DRAWER_WIDTH }, flexShrink: { md: 0 } }}>
+      <Box sx={{ width: fullPage ? 0 : { md: DRAWER_WIDTH }, flexShrink: { md: 0 } }}>
         <Drawer
-          variant={isDesktop ? 'permanent' : 'temporary'}
-          open={isDesktop || mobileOpen}
+          variant={pinned ? 'permanent' : 'temporary'}
+          open={pinned || mobileOpen}
           onClose={() => setMobileOpen(false)}
           ModalProps={{ keepMounted: true }}
           sx={{ '& .MuiDrawer-paper': { width: DRAWER_WIDTH, boxSizing: 'border-box' } }}
@@ -134,7 +141,7 @@ export function AppLayout() {
         </Drawer>
       </Box>
 
-      <Box component="main" sx={{ flexGrow: 1, minWidth: 0, p: { xs: 2, sm: 3 }, width: { md: `calc(100% - ${DRAWER_WIDTH}px)` }, bgcolor: 'background.default' }}>
+      <Box component="main" sx={{ flexGrow: 1, minWidth: 0, p: { xs: 2, sm: 3 }, width: shift, bgcolor: 'background.default' }}>
         <Toolbar />
         <Outlet />
       </Box>

@@ -133,11 +133,26 @@ export function FieldDialog({ module, field, open, defaultSection, onClose, onSa
   useEffect(() => setType(watchedType), [watchedType]);
   const values = watch('options.values');
   const picklistValues = useMemo(() => [...new Set((values ?? '').split('\n').map((v) => v.trim()).filter(Boolean))], [values]);
+  // BP-3: an edited single-select picklist can rename values; records and blueprints then follow the new name.
+  const oldValues = useMemo(() => (field?.type === 'picklist' ? (field.options.values ?? []) : []), [field]);
+  const removedValues = oldValues.filter((v) => !picklistValues.includes(v));
+  const addedValues = picklistValues.filter((v) => !oldValues.includes(v));
+  // The admin's own choices; values they haven't touched are guessed by position (a value edited in place).
+  const [chosen, setChosen] = useState<Record<string, string>>({});
+  const renames: Record<string, string> = {};
+  for (const v of removedValues) {
+    const own = chosen[v];
+    const guess = picklistValues[oldValues.indexOf(v)];
+    const pick = own !== undefined && (own === '' || addedValues.includes(own)) ? own : guess && addedValues.includes(guess) && !Object.values(renames).includes(guess) ? guess : '';
+    renames[v] = pick;
+  }
+  const setRenames = (next: Record<string, string>) => setChosen({ ...chosen, ...next });
 
   useEffect(() => {
     if (open) {
       reset(initial());
       setType(field?.type ?? 'text');
+      setChosen({});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, field]);
@@ -168,6 +183,8 @@ export function FieldDialog({ module, field, open, defaultSection, onClose, onSa
           defaultValue: NO_DEFAULT_TYPES.has(v.type) ? null : defaultPayload(v.type, v.defaultValue),
           options: fromOptionsForm(v.type, v.options),
         };
+    const renameValues = Object.entries(renames).filter(([, to]) => to).map(([from, to]) => ({ from, to }));
+    if (!locked && !creating && v.type === 'picklist' && renameValues.length) payload.renameValues = renameValues;
     try {
       const saved = await save.mutateAsync({ field: field?.name, payload });
       onSaved?.(saved);
@@ -323,8 +340,26 @@ export function FieldDialog({ module, field, open, defaultSection, onClose, onSa
               </Stack>
             )}
             {(type === 'picklist' || type === 'multipicklist') && (
+              <>
               <TextField label="Values" required multiline minRows={4} {...register('options.values')} disabled={locked}
                 error={!!optionError('values')} helperText={optionError('values') ?? 'One value per line, in display order'} />
+              {!creating && type === 'picklist' && removedValues.length > 0 && addedValues.length > 0 && (
+                <Box component="fieldset" sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: 1.5, m: 0 }}>
+                  <Typography component="legend" variant="subtitle2" sx={{ px: 0.5 }}>Renamed values</Typography>
+                  <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
+                    Records and blueprints with a renamed value get the new name. Values not renamed are removed: records keep them until edited.
+                  </Typography>
+                  <Stack spacing={1.5}>
+                    {removedValues.map((old) => (
+                      <TextField key={old} select size="small" label={`${old} becomes`} value={renames[old] ?? ''} onChange={(e) => setRenames({ ...renames, [old]: e.target.value })}>
+                        <MenuItem value="">Removed, not renamed</MenuItem>
+                        {addedValues.filter((a) => a === renames[old] || !Object.values(renames).includes(a)).map((a) => <MenuItem key={a} value={a}>{a}</MenuItem>)}
+                      </TextField>
+                    ))}
+                  </Stack>
+                </Box>
+              )}
+              </>
             )}
             {type === 'reference' && (
               <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>

@@ -30,7 +30,7 @@ import { ReferenceInput } from '../../crm/ReferenceInput';
 import { CreateRecordEditor } from './ActionEditors';
 import { FunctionActionEditor } from './FunctionActionEditor';
 import { SavedActionPicker } from './SavedActions';
-import { ACTION_LABELS, DATE_TYPES, SAVED_LABELS, STATUS_COLOR, STATUS_LABEL, describeTrigger } from './helpers';
+import { ACTION_LABELS, DATE_TYPES, RESULT_LABELS, SAVED_LABELS, STATUS_COLOR, STATUS_LABEL, describeTrigger } from './helpers';
 
 const MAX_ACTIONS = 10;
 const EVENTS: { value: RecordEvent; label: string }[] = [
@@ -183,7 +183,7 @@ function RunHistory({ workflow }: { workflow: Workflow }) {
                         {r.results.map((a) => (
                           <Typography key={a.index} variant="body2" component="div">
                             <Chip size="small" variant="outlined" color={STATUS_COLOR[a.status]} label={STATUS_LABEL[a.status]} sx={{ mr: 1 }} />
-                            {ACTION_LABELS[a.type]}{a.name ? ` “${a.name}”` : ''}: {a.message}
+                            {RESULT_LABELS[a.type]}{a.name ? ` “${a.name}”` : ''}: {a.message}
                             {a.recordId && a.module && <> · <Link component={RouterLink} to={`/${a.module}/${a.recordId}`}>open</Link></>}
                             {a.functionRunId && functionOf(a.index) && can('functions:read') && (
                               <> · <Link component={RouterLink} to={`/settings/functions/${functionOf(a.index)}?tab=runs&run=${a.functionRunId}`}>function run</Link></>

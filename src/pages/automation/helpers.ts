@@ -50,6 +50,9 @@ export const ACTION_LABELS: Record<WorkflowAction['type'], string> = {
   function: 'Run a function',
 };
 
+/** Labels of action outcomes in run histories: blueprint runs also send to webhooks. */
+export const RESULT_LABELS: Record<WorkflowAction['type'] | 'webhook', string> = { ...ACTION_LABELS, webhook: 'Send to a webhook' };
+
 /** Plural names of the saved action types, for tabs and pickers. */
 export const SAVED_LABELS: Record<SavedActionType, { one: string; many: string }> = {
   field_update: { one: 'field update', many: 'Field updates' },

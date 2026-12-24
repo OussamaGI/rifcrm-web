@@ -98,6 +98,14 @@ Module pages are generated from the metadata returned by `GET /api/v1/modules`. 
 - **Field updates and Email notifications tabs** (`SavedActions.tsx`): reusable actions shared by a module's workflows, edited in `SavedActionDialog` with the editors from `ActionEditors.tsx`.
 - **Email templates tab:** a template dialog with merge-field insertion and a live API-rendered preview in a sandboxed iframe.
 
+## Blueprints (Phase 21)
+
+*Settings → Blueprints* (`/settings/blueprints`, needs `blueprints:read`). The code is in `src/pages/blueprints/` and the hooks in `src/api/blueprints.ts` and `src/api/notes.ts`.
+
+- **List and create** (`BlueprintsPage.tsx`): module, layout and a single-select picklist of that layout.
+- **Designer** (`BlueprintPage.tsx`): the canvas (`BlueprintCanvas.tsx`, React Flow, lazy) with a palette of the field's values, or the *List* view (keyboard, and the only view on phones); `TransitionPanel.tsx` edits a transition's Before, During and After (reusing the workflow action editors); `CriteriaEditor.tsx` wraps `FilterFields`; `BlueprintRuns.tsx` is the run history.
+- **Record page:** `crm/BlueprintBar.tsx` (bar, During dialog, flow dialog, history card), `crm/NotesCard.tsx`, `crm/ChangeLayoutDialog.tsx`; the edit form gets the locked fields as `lockedFields`.
+
 ## API apps (Phases 10 and 11)
 
 *Settings → Integrations → API apps* (`/settings/api-apps`, needs `api_apps:read`) lets admins connect other software to the REST API (RifCRM v2, `../docs/spec-v2.md`). The code is in `src/pages/admin/apiApps/` and the hooks in `src/api/apiApps.ts`.

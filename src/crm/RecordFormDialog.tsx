@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, Typography, useMediaQuery, useTheme } from '@mui/material';
+import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { errorDetails, errorMessage } from '../api/client';
 import { useSaveRecord } from '../api/records';
 import type { CrmRecord, ModuleDef, RecordData, RecordRef } from '../api/types';
@@ -22,12 +22,14 @@ interface Props {
   presetRefs?: Record<string, RecordRef>;
   onClose: () => void;
   onSaved?: (record: CrmRecord) => void;
+  /** Fields that change only through a blueprint (BP-9), with the hint to show: read-only on the form. */
+  lockedFields?: Record<string, string>;
 }
 
 type Values = Record<string, FormValue>;
 
 /** Create / edit form generated from the module's field definitions and the sections of the user's layout. */
-export function RecordFormDialog({ module, open, record, preset, presetRefs, onClose, onSaved }: Props) {
+export function RecordFormDialog({ module, open, record, preset, presetRefs, onClose, onSaved, lockedFields }: Props) {
   const { user, can } = useAuth();
   const notify = useNotify();
   const theme = useTheme();
@@ -37,8 +39,8 @@ export function RecordFormDialog({ module, open, record, preset, presetRefs, onC
   // (and get their defaults on create, server side).
   const editable = useMemo(() => {
     const inLayout = new Set(module.sections.flatMap((s) => s.fields));
-    return module.fields.filter((f) => !f.readOnly && inLayout.has(f.name));
-  }, [module]);
+    return module.fields.filter((f) => !f.readOnly && inLayout.has(f.name) && !(record && lockedFields?.[f.name]));
+  }, [module, record, lockedFields]);
   const schema = useMemo(() => buildSchema(editable), [editable]);
   const [owner, setOwner] = useState<RecordRef | null>(null);
 
@@ -85,7 +87,10 @@ export function RecordFormDialog({ module, open, record, preset, presetRefs, onC
   };
 
   const sections = module.sections
-    .map((s) => ({ name: s.name, fields: s.fields.map((n) => editable.find((f) => f.name === n)).filter((f) => !!f) }))
+    .map((s) => ({
+      name: s.name,
+      fields: s.fields.map((n) => editable.find((f) => f.name === n) ?? (record && lockedFields?.[n] ? module.fields.find((f) => f.name === n) : undefined)).filter((f) => !!f),
+    }))
     .filter((s) => s.fields.length);
 
   return (
@@ -103,7 +108,11 @@ export function RecordFormDialog({ module, open, record, preset, presetRefs, onC
                 <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' } }}>
                   {section.fields.map((f) => (
                     <Box key={f.name} sx={{ gridColumn: f.type === 'textarea' || (f.type === 'reference' && (f.options.targetModules?.length ?? 0) > 1) ? '1 / -1' : undefined }}>
-                      <FieldInput field={f} control={control} currency={typeof currency === 'string' ? currency : undefined} />
+                      {record && lockedFields?.[f.name] ? (
+                        <TextField label={f.label} value={String(record.data[f.name] ?? '')} fullWidth disabled helperText={lockedFields[f.name]} slotProps={{ input: { readOnly: true } }} />
+                      ) : (
+                        <FieldInput field={f} control={control} currency={typeof currency === 'string' ? currency : undefined} />
+                      )}
                     </Box>
                   ))}
                 </Box>

@@ -9,6 +9,7 @@ import AutoModeOutlined from '@mui/icons-material/AutoModeOutlined';
 import ApiOutlined from '@mui/icons-material/ApiOutlined';
 import CodeOutlined from '@mui/icons-material/CodeOutlined';
 import WebhookOutlined from '@mui/icons-material/WebhookOutlined';
+import RouteOutlined from '@mui/icons-material/RouteOutlined';
 
 /** Something people look for that lives inside a page, so the search finds it (UX-22). */
 export interface SettingsFeature {
@@ -46,6 +47,7 @@ export const SETTINGS_GROUPS: SettingsGroup[] = [
     title: 'Customization',
     sections: [
       { path: 'modules', label: 'Modules & Fields', description: 'Add modules and fields, and design layouts.', icon: <WidgetsOutlined />, permission: 'modules:read', features: [{ label: 'Custom modules' }, { label: 'Custom fields' }, { label: 'Picklists' }, { label: 'Page layouts' }] },
+      { path: 'blueprints', label: 'Blueprints', description: 'Guide records step by step through the values of a picklist field.', icon: <RouteOutlined />, permission: 'blueprints:read', features: [{ label: 'Transitions' }, { label: 'Processes' }, { label: 'Blueprint run history' }] },
       { path: 'automation', label: 'Automation', description: 'Workflows, field updates, email notifications and templates.', icon: <AutoModeOutlined />, permission: 'automation:read', features: [{ label: 'Workflows' }, { label: 'Field updates', suffix: '?tab=field-updates' }, { label: 'Email notifications', suffix: '?tab=email-notifications' }, { label: 'Email templates', suffix: '?tab=templates' }] },
     ],
   },
