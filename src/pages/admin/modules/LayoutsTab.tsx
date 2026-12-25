@@ -10,6 +10,7 @@ import DeleteOutline from '@mui/icons-material/DeleteOutlined';
 import { errorDetails, errorMessage } from '../../../api/client';
 import { useDeleteLayoutDef, useLayouts, useSaveLayoutDef } from '../../../api/builder';
 import { useBlueprints } from '../../../api/blueprints';
+import { useWizards } from '../../../api/wizards';
 import { useRoles } from '../../../api/hooks';
 import type { LayoutDef, LayoutSectionDef, ModuleDef, Role } from '../../../api/types';
 import { useAuth } from '../../../auth/AuthContext';
@@ -175,6 +176,8 @@ function CustomLayoutEditor({ module, layout, layouts, readOnly, onDeleted }: { 
   const [error, setError] = useState<string | null>(null);
   // UX-24: deleting a layout moves its records to the standard layout and deletes its blueprints.
   const layoutBlueprints = useBlueprints({ module: module.name, layoutId: layout.id }, confirmDelete && can('blueprints:read'));
+  const moduleWizards = useWizards({ module: module.name }, confirmDelete && can('wizards:read'));
+  const layoutWizards = (moduleWizards.data ?? []).filter((w) => w.layout.id === layout.id);
 
   const reset = () => {
     setName(layout.name);
@@ -300,6 +303,7 @@ function CustomLayoutEditor({ module, layout, layouts, readOnly, onDeleted }: { 
           layout.roleIds.length ? `${roleNames(roles.data, layout.roleIds).join(', ')} will use the standard layout.` : '',
           'Its records move to the standard layout. No fields or data are deleted.',
           layoutBlueprints.data?.length ? `Its blueprints are deleted too: ${layoutBlueprints.data.map((b) => `${b.name}${b.isActive ? ' (active)' : ''}`).join(', ')}.` : '',
+          layoutWizards.length ? `Its wizards are deleted too: ${layoutWizards.map((w) => `${w.name}${w.isActive ? ' (active)' : ''}`).join(', ')}.` : '',
         ].filter(Boolean).join(' ')}
         confirmLabel="Delete layout"
         onClose={() => setConfirmDelete(false)}

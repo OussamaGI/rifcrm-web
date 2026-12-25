@@ -199,7 +199,7 @@ export const rememberValueLabel = (id: string, label: string) => valueLabels.set
 // ---------------------------------------------------------------------------
 
 /** Query params that are not filters. */
-export const RESERVED_PARAMS = new Set(['page', 'limit', 'sort', 'search', 'scope', 'view']);
+export const RESERVED_PARAMS = new Set(['page', 'limit', 'sort', 'search', 'scope', 'view', 'drafts']);
 const KEY_RE = /^([A-Za-z][A-Za-z0-9_]*)(?:\[([a-z]+)\])?$/;
 
 export const filterParamKey = (f: Pick<ViewFilter, 'field' | 'op'>) => (f.op === 'eq' ? f.field : `${f.field}[${f.op}]`);

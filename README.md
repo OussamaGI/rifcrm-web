@@ -106,6 +106,14 @@ Module pages are generated from the metadata returned by `GET /api/v1/modules`. 
 - **Designer** (`BlueprintPage.tsx`): the canvas (`BlueprintCanvas.tsx`, React Flow, lazy) with a palette of the field's values, or the *List* view (keyboard, and the only view on phones); `TransitionPanel.tsx` edits a transition's Before, During and After (reusing the workflow action editors); `CriteriaEditor.tsx` wraps `FilterFields`; `BlueprintRuns.tsx` is the run history.
 - **Record page:** `crm/BlueprintBar.tsx` (bar, During dialog, flow dialog, history card), `crm/NotesCard.tsx`, `crm/ChangeLayoutDialog.tsx`; the edit form gets the locked fields as `lockedFields`.
 
+## Wizards (Phase 22)
+
+*Settings → Wizards* (`/settings/wizards`, needs `wizards:read`). The code is in `src/pages/wizards/` and the hooks in `src/api/wizards.ts`.
+
+- **List and create** (`WizardsPage.tsx`): module, layout and roles; switched on and off from the list.
+- **Builder** (`WizardPage.tsx`): screens, the screen editor (`SectionsDesigner` from the layout designer), the layout's fields, wizard details, `ScreenButtons.tsx` for standard and custom buttons, preview.
+- **Record forms:** `crm/RecordFormDialog.tsx` opens `crm/RecordWizardDialog.tsx` when the person has a wizard for the module, otherwise the one-page form; `crm/DraftsDialog.tsx` lists the person's drafts from the list page.
+
 ## API apps (Phases 10 and 11)
 
 *Settings → Integrations → API apps* (`/settings/api-apps`, needs `api_apps:read`) lets admins connect other software to the REST API (RifCRM v2, `../docs/spec-v2.md`). The code is in `src/pages/admin/apiApps/` and the hooks in `src/api/apiApps.ts`.

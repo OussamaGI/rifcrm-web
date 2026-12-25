@@ -8,6 +8,7 @@ import NotificationsOutlined from '@mui/icons-material/NotificationsOutlined';
 import AlarmOutlined from '@mui/icons-material/AlarmOutlined';
 import AssignmentIndOutlined from '@mui/icons-material/AssignmentIndOutlined';
 import CodeOffOutlined from '@mui/icons-material/CodeOffOutlined';
+import EditNoteOutlined from '@mui/icons-material/EditNoteOutlined';
 import { useMarkRead, useNotifications, useUnreadCount } from '../api/notifications';
 import type { AppNotification } from '../api/types';
 import { formatDateTime } from '../crm/fields';
@@ -16,6 +17,7 @@ const ICONS: Record<AppNotification['type'], React.ReactNode> = {
   'record.assigned': <AssignmentIndOutlined color="primary" />,
   'record.reminder': <AlarmOutlined color="warning" />,
   'function.disabled': <CodeOffOutlined color="error" />,
+  'wizard.draft_expiring': <EditNoteOutlined color="warning" />,
 };
 
 /** "5 min ago", falling back to the date after a week. */

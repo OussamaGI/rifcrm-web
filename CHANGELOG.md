@@ -2,6 +2,17 @@
 
 One section per phase, newest first. Requirements are in `../AGENTS.md` and the structure in `README.md`.
 
+## Phase 22: Wizards (2026-12-25)
+
+Delivers the web side of WIZ-1 to WIZ-12 (`../docs/spec-wizards.md`).
+
+- **Settings → Customization → Wizards** (`pages/wizards/`): a list with search, module filter, an *Active* switch per row (activation problems listed above the table, and a *Not ready* hint on rows), duplicate and delete; a create dialog with module, layout (and the roles that use it) and roles.
+- **Builder** (`WizardPage.tsx`, full page): screens list (add, rename, reorder, delete; not a screen a button goes to), the screen editor reusing the layout designer's `SectionsDesigner` (*Remove from screen*, required fields too), the layout's fields not on a screen or on other screens, wizard details with roles and *People can save drafts*, live checks, a warning when a chosen role uses another layout, an unsaved-changes guard and a preview. `ScreenButtons.tsx` relabels the standard buttons and edits up to 3 custom buttons with the transition colour picker.
+- **Filling in** (`crm/RecordWizardDialog.tsx`): `RecordFormDialog` opens the person's wizard (`GET /modules/:name/wizard`) instead of the one-page form when there is one. A stepper (a bar on phones or past 5 screens), *Next* checks the screen, server errors go back to their screen, any screen reachable when editing, locked blueprint fields read-only, custom buttons (under *More* on phones), confirmation for function buttons, *Save as draft* and a leave dialog (keep editing, discard, save as draft).
+- **Drafts** (`crm/DraftsDialog.tsx`): *Drafts (n)* on the list page (`?drafts=1`, the link of the expiry notification) to resume or delete; a draft without its wizard opens in the one-page form.
+- **Elsewhere:** deleting a layout names the wizards it deletes; the bell shows draft expiry notices; `TransitionColor` takes a unique label id so several pickers can share a page.
+- **Tests:** `phase22.test.tsx`. 158 tests across 23 files.
+
 ## Phase 21: Blueprints (2026-12-21)
 
 Delivers the web side of UX-24, MOD-12 and BP-1 to BP-15 (`../docs/spec-blueprints.md`).

@@ -34,6 +34,10 @@ import { describeFilter, draftToFilter, emptyDraft, filterParamKey, filtersFromP
 import { ImportDialog } from './ImportDialog';
 import { ModuleIcon } from './ModuleIcon';
 import { RecordFormDialog } from './RecordFormDialog';
+import { DraftsDialog } from './DraftsDialog';
+import { useDrafts } from '../api/wizards';
+import type { WizardDraft } from '../api/types';
+import EditNoteOutlined from '@mui/icons-material/EditNoteOutlined';
 import { UserInput } from './UserInput';
 import { ViewDialog } from './ViewDialog';
 
@@ -184,6 +188,11 @@ export function RecordListPage({ module }: { module: ModuleDef }) {
   const selectable = perm('update') || perm('delete');
 
   const [formOpen, setFormOpen] = useState(false);
+  // Drafts (WIZ-11): ?drafts=1 opens the list (the expiry notification links there).
+  const drafts = useDrafts(module.name, perm('create'));
+  const draftsOpen = params.get('drafts') === '1';
+  const setDraftsOpen = (on: boolean) => setParams((p) => { const n = new URLSearchParams(p); if (on) n.set('drafts', '1'); else n.delete('drafts'); return n; }, { replace: true });
+  const [resuming, setResuming] = useState<WizardDraft | null>(null);
   const [importOpen, setImportOpen] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [assignOpen, setAssignOpen] = useState(false);
@@ -228,6 +237,7 @@ export function RecordListPage({ module }: { module: ModuleDef }) {
                 Export
               </Button>
             )}
+            {perm('create') && !!drafts.data?.length && <Button startIcon={<EditNoteOutlined />} onClick={() => setDraftsOpen(true)}>Drafts ({drafts.data.length})</Button>}
             {perm('create') && <Button variant="contained" startIcon={<Add />} onClick={() => setFormOpen(true)}>New {module.singularName.toLowerCase()}</Button>}
           </>
         }
@@ -423,6 +433,8 @@ export function RecordListPage({ module }: { module: ModuleDef }) {
       </Card>
 
       <RecordFormDialog module={module} open={formOpen} onClose={() => setFormOpen(false)} onSaved={(r) => navigate(`/${module.name}/${r.id}`)} />
+      {resuming && <RecordFormDialog module={module} open draft={resuming} onClose={() => setResuming(null)} onSaved={(r) => navigate(`/${module.name}/${r.id}`)} />}
+      <DraftsDialog module={module} open={draftsOpen} onClose={() => setDraftsOpen(false)} onResume={(d) => { setDraftsOpen(false); setResuming(d); }} />
       <ImportDialog module={module} open={importOpen} onClose={() => setImportOpen(false)} />
       <ViewDialog
         module={module}

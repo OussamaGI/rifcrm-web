@@ -32,10 +32,14 @@ interface FieldItemProps {
   disabled?: boolean;
   /** Custom layouts: take the field out of the layout (required fields stay). */
   onRemove?: () => void;
+  /** Wizards: what removing does, and whether required fields can be removed too. */
+  removeText?: string;
+  removeRequired?: boolean;
 }
 
 /** One draggable field chip inside a section. */
-function FieldItem({ field, onMove, canUp, canDown, disabled, onRemove }: FieldItemProps) {
+function FieldItem({ field, onMove, canUp, canDown, disabled, onRemove, removeText = 'Remove from layout', removeRequired }: FieldItemProps) {
+  const keep = !removeRequired && field.required && !field.readOnly;
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: field.name, disabled });
   return (
     <Paper
@@ -55,9 +59,9 @@ function FieldItem({ field, onMove, canUp, canDown, disabled, onRemove }: FieldI
           <IconButton size="small" aria-label={`Move ${field.label} up`} disabled={!canUp} onClick={() => onMove(-1)}><ArrowUpward fontSize="inherit" /></IconButton>
           <IconButton size="small" aria-label={`Move ${field.label} down`} disabled={!canDown} onClick={() => onMove(1)}><ArrowDownward fontSize="inherit" /></IconButton>
           {onRemove && (
-            <Tooltip title={field.required && !field.readOnly ? 'Required fields stay in every layout' : 'Remove from layout'}>
+            <Tooltip title={keep ? 'Required fields stay in every layout' : removeText}>
               <span>
-                <IconButton size="small" aria-label={`Remove ${field.label} from layout`} disabled={field.required && !field.readOnly} onClick={onRemove}><Close fontSize="inherit" /></IconButton>
+                <IconButton size="small" aria-label={`${removeText.replace(/ .*/, '')} ${field.label} ${removeText.replace(/^\S+ /, '')}`} disabled={keep} onClick={onRemove}><Close fontSize="inherit" /></IconButton>
               </span>
             </Tooltip>
           )}
@@ -106,10 +110,13 @@ interface SectionsDesignerProps {
   readOnly?: boolean;
   /** Custom layouts: fields can be taken out of the layout. */
   removable?: boolean;
+  /** Wizards: the remove button's words ("Remove from screen"), and required fields removable too. */
+  removeText?: string;
+  removeRequired?: boolean;
 }
 
 /** Drag-and-drop editor for sections and the order of their fields (keyboard accessible). */
-export function SectionsDesigner({ module, sections, onChange: update, readOnly, removable }: SectionsDesignerProps) {
+export function SectionsDesigner({ module, sections, onChange: update, readOnly, removable, removeText, removeRequired }: SectionsDesignerProps) {
   const [activeId, setActiveId] = useState<string | null>(null);
   const byName = useMemo(() => new Map(module.fields.map((f) => [f.name, f])), [module.fields]);
 
@@ -177,7 +184,7 @@ export function SectionsDesigner({ module, sections, onChange: update, readOnly,
                       const f = byName.get(name);
                       return f ? (
                         <FieldItem key={name} field={f} disabled={readOnly} canUp={fi > 0} canDown={fi < s.fields.length - 1} onMove={(dir) => moveWithin(s.id, fi, dir)}
-                          onRemove={removable ? () => removeField(name) : undefined} />
+                          onRemove={removable ? () => removeField(name) : undefined} removeText={removeText} removeRequired={removeRequired} />
                       ) : null;
                     })}
                   </SectionDrop>

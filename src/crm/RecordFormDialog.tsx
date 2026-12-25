@@ -4,7 +4,9 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { errorDetails, errorMessage } from '../api/client';
 import { useSaveRecord } from '../api/records';
-import type { CrmRecord, ModuleDef, RecordData, RecordRef } from '../api/types';
+import type { CrmRecord, ModuleDef, RecordData, RecordRef, WizardDraft } from '../api/types';
+import { useDeleteDraft, useMyWizard } from '../api/wizards';
+import { RecordWizardDialog } from './RecordWizardDialog';
 import { useAuth } from '../auth/AuthContext';
 import { useNotify } from '../components/Notifier';
 import { fullName } from '../utils/validation';
@@ -24,12 +26,38 @@ interface Props {
   onSaved?: (record: CrmRecord) => void;
   /** Fields that change only through a blueprint (BP-9), with the hint to show: read-only on the form. */
   lockedFields?: Record<string, string>;
+  /** Resume a draft (WIZ-11): in its wizard when the person still has it, otherwise in the one-page form. */
+  draft?: WizardDraft | null;
 }
 
 type Values = Record<string, FormValue>;
 
+/**
+ * Create / edit form. People with a wizard for the module (WIZ-4) get it,
+ * screen by screen; everyone else gets the one-page form of their layout.
+ */
+export function RecordFormDialog(props: Props) {
+  const wizard = useMyWizard(props.module.name, props.open);
+  const deleteDraft = useDeleteDraft(props.module.name);
+  if (props.open && wizard.isLoading) return null;
+  if (wizard.data) return <RecordWizardDialog {...props} wizard={wizard.data} />;
+  if (!props.draft) return <OnePageFormDialog {...props} />;
+  // A draft whose wizard is gone opens in the one-page form, and is deleted once saved.
+  const draft = props.draft;
+  return (
+    <OnePageFormDialog
+      {...props}
+      preset={draft.values}
+      onSaved={(r) => {
+        deleteDraft.mutate(draft.id);
+        props.onSaved?.(r);
+      }}
+    />
+  );
+}
+
 /** Create / edit form generated from the module's field definitions and the sections of the user's layout. */
-export function RecordFormDialog({ module, open, record, preset, presetRefs, onClose, onSaved, lockedFields }: Props) {
+function OnePageFormDialog({ module, open, record, preset, presetRefs, onClose, onSaved, lockedFields }: Props) {
   const { user, can } = useAuth();
   const notify = useNotify();
   const theme = useTheme();

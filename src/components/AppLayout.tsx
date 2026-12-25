@@ -18,7 +18,7 @@ import { SettingsNav } from '../pages/settings/SettingsNav';
 import { visibleSettings } from '../pages/settings/sections';
 
 /** Pages shown full width, with the navigation behind the menu button (the blueprint designer). */
-const FULL_PAGE = [/^\/settings\/blueprints\/[^/]+$/];
+const FULL_PAGE = [/^\/settings\/blueprints\/[^/]+$/, /^\/settings\/wizards\/[^/]+$/];
 
 const DRAWER_WIDTH = 240;
 

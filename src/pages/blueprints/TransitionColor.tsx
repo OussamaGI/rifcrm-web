@@ -1,4 +1,5 @@
 /** Colour of a transition: a row of swatches plus a custom colour (BP-2). */
+import { useId } from 'react';
 import { Box, ButtonBase, Stack, Tooltip, Typography } from '@mui/material';
 import Check from '@mui/icons-material/Check';
 import { DEFAULT_TRANSITION_COLOR, textOn, TRANSITION_COLORS } from './flow';
@@ -13,6 +14,7 @@ interface Props {
 const SIZE = 26;
 
 export function TransitionColor({ value, onChange, disabled }: Props) {
+  const labelId = useId();
   const current = (value || DEFAULT_TRANSITION_COLOR).toLowerCase();
   const custom = !TRANSITION_COLORS.some((c) => c.value === current);
   const swatch = (color: string, selected: boolean) => ({
@@ -22,8 +24,8 @@ export function TransitionColor({ value, onChange, disabled }: Props) {
   });
   return (
     <Box>
-      <Typography variant="body2" id="transition-colour" sx={{ mb: 1 }}>Colour</Typography>
-      <Stack direction="row" useFlexGap role="radiogroup" aria-labelledby="transition-colour" sx={{ flexWrap: 'wrap', gap: 0.75, alignItems: 'center' }}>
+      <Typography variant="body2" id={labelId} sx={{ mb: 1 }}>Colour</Typography>
+      <Stack direction="row" useFlexGap role="radiogroup" aria-labelledby={labelId} sx={{ flexWrap: 'wrap', gap: 0.75, alignItems: 'center' }}>
         {TRANSITION_COLORS.map((c) => {
           const selected = c.value === current;
           return (

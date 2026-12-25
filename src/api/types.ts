@@ -284,7 +284,7 @@ export interface ConvertLeadResult {
 
 export interface AppNotification {
   id: string;
-  type: 'record.assigned' | 'record.reminder' | 'function.disabled';
+  type: 'record.assigned' | 'record.reminder' | 'function.disabled' | 'wizard.draft_expiring';
   title: string;
   body: string | null;
   link: string | null;
@@ -1058,3 +1058,76 @@ export interface RecordBlueprint {
   flow: { states: BlueprintState[]; transitions: { id: string; label: string; from: string[] | null; to: string; common?: boolean; color?: string | null }[] };
   transitions: UsableTransition[];
 }
+
+// ── Wizards (Phase 22, WIZ-1 … WIZ-12) ────────────────────────────────────
+
+export type WizardButtonAction = 'goto' | 'save' | 'save_new' | 'draft' | 'function';
+
+/** A custom button on a wizard screen (WIZ-12). */
+export interface WizardButton {
+  id: string;
+  label: string;
+  color: string | null;
+  position: 'before' | 'after';
+  action: WizardButtonAction;
+  screenId: string | null;
+  functionId: string | null;
+  confirm: string | null;
+  /** In the caller's wizard: the function's label. */
+  functionLabel?: string | null;
+}
+
+export interface WizardScreen {
+  id: string;
+  name: string;
+  description: string | null;
+  sections: LayoutSectionDef[];
+  labels: { back?: string | null; next?: string | null; save?: string | null; cancel?: string | null };
+  buttons: WizardButton[];
+}
+
+export interface WizardSummary {
+  id: string;
+  name: string;
+  description: string | null;
+  module: { name: string; displayName: string; singularName: string };
+  layout: { id: string; name: string };
+  roleIds: string[];
+  allowDrafts: boolean;
+  isActive: boolean;
+  activatedAt: string | null;
+  screenCount: number;
+  /** What keeps it from being switched on (empty when ready). */
+  problems: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Wizard extends WizardSummary {
+  screens: WizardScreen[];
+  /** The sections of the wizard's layout: the fields screens can use. */
+  layoutSections: LayoutSectionDef[];
+}
+
+/** The wizard a person uses for a module (GET /modules/{name}/wizard). */
+export interface MyWizard {
+  id: string;
+  name: string;
+  description: string | null;
+  layout: { id: string; name: string };
+  allowDrafts: boolean;
+  screens: WizardScreen[];
+}
+
+/** A half-filled new record (WIZ-11). */
+export interface WizardDraft {
+  id: string;
+  title: string;
+  wizard: { id: string; name: string; isActive: boolean } | null;
+  screen: { id: string; name: string } | null;
+  values: RecordData;
+  expiresAt: string;
+  createdAt: string;
+  updatedAt: string;
+}
+

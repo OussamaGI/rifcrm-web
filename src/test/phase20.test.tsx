@@ -60,7 +60,7 @@ describe('settings page redesign', () => {
     expect(await screen.findByRole('heading', { name: 'Settings', level: 1 })).toBeInTheDocument();
     const links = (group: string) => within(screen.getByRole('region', { name: group })).getAllByRole('link').map((l) => l.getAttribute('href'));
     expect(links('People and access')).toEqual(['/settings/users', '/settings/roles', '/settings/hierarchy']);
-    expect(links('Customization')).toEqual(['/settings/modules', '/settings/blueprints', '/settings/automation']);
+    expect(links('Customization')).toEqual(['/settings/modules', '/settings/blueprints', '/settings/wizards', '/settings/automation']);
     expect(links('Integrations')).toEqual(['/settings/api-apps', '/settings/webhooks', '/settings/functions']);
     expect(links('Organization')).toEqual(['/settings/organization', '/settings/audit-log']);
   });
