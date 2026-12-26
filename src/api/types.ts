@@ -175,6 +175,8 @@ export interface ModuleDef {
   layoutRules?: LayoutRuleDef[];
   /** Active validation rules of the module (AUT-17). */
   validationRules?: ValidationRuleDef[];
+  /** The module's active assignment rule (AUT-25), GET /modules and /modules/{name} only. */
+  assignmentRule?: { name: string } | null;
 }
 
 export interface LayoutSectionDef {
@@ -257,6 +259,10 @@ export interface CrmRecord {
   updatedBy: RecordUser | null;
   createdAt: string;
   updatedAt: string;
+  /** On create: the assignment rule and entry that chose the owner (AUT-25). */
+  assignedBy?: { rule: string; entry: string };
+  /** On create: false when the rules gave the record to someone whose records the creator can't see; only id, module and owner come back. */
+  visible?: false;
 }
 
 export interface RelatedGroup {
@@ -292,7 +298,7 @@ export interface ConvertLeadResult {
 
 export interface AppNotification {
   id: string;
-  type: 'record.assigned' | 'record.reminder' | 'function.disabled' | 'wizard.draft_expiring';
+  type: 'record.assigned' | 'record.reminder' | 'function.disabled' | 'wizard.draft_expiring' | 'assignment.unavailable';
   title: string;
   body: string | null;
   link: string | null;
@@ -398,13 +404,16 @@ export interface EmailConfig {
 }
 export type SavedActionType = 'field_update' | 'email';
 
-export type CreateRecordAction = { type: 'create_record'; module: string; mappings: MappingDef[]; owner: { mode: 'record_owner' | 'user'; userId?: string }; linkField?: string | null };
+export type CreateRecordAction = { type: 'create_record'; module: string; mappings: MappingDef[]; owner: { mode: 'record_owner' | 'user' | 'rules'; userId?: string }; linkField?: string | null };
 
 /** Runs a function (FN-9); `applyUpdates` sets the fields it returns in `updates` on the record. */
 export type FunctionAction = { type: 'function'; functionId: string; applyUpdates: boolean };
 
 /** A workflow step: a saved field update or email notification (by id), a record to create, or a function to run. */
-export type WorkflowAction = { type: SavedActionType; actionId: string } | CreateRecordAction | FunctionAction;
+/** Gives the record an owner with the module's active assignment rule (AUT-26). */
+export type AssignAction = { type: 'assign' };
+
+export type WorkflowAction = { type: SavedActionType; actionId: string } | CreateRecordAction | FunctionAction | AssignAction;
 
 /** A reusable field update or email notification, shared by the module's workflows. */
 export type SavedAction = {
@@ -988,7 +997,7 @@ export interface BlueprintState {
 }
 
 /** A blueprint's After action: a workflow action, or sending to a general webhook. */
-export type BlueprintAction = WorkflowAction | { type: 'webhook'; webhookId: string };
+export type BlueprintAction = Exclude<WorkflowAction, AssignAction> | { type: 'webhook'; webhookId: string };
 
 export interface BlueprintTransition {
   id: string;
@@ -1198,4 +1207,52 @@ export interface ValidationRule extends ValidationRuleDef {
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+}
+
+// ---------------------------------------------------------------- Assignment rules (Phase 24)
+
+export interface AssignmentEntry {
+  id: string;
+  name: string | null;
+  match: 'all' | 'any';
+  conditions: ViewFilter[];
+  users: { userId: string; name: string; paused: boolean; active: boolean }[];
+  roles: { id: string; displayName: string }[];
+  /** The full order of the rotation; `unavailable` says why someone is skipped now. */
+  rotation: { userId: string; name: string; unavailable: 'paused' | 'inactive' | 'no_access' | null; via: string | null }[];
+  next: { userId: string; name: string } | null;
+  summary: string;
+}
+
+export interface AssignmentRule {
+  id: string;
+  name: string;
+  description: string | null;
+  module: { name: string; displayName: string; singularName: string };
+  isActive: boolean;
+  entries: AssignmentEntry[];
+  assignedLast30Days: number;
+  createdAt: string;
+  updatedAt: string;
+  /** On a get: records assigned in the last 30 days. */
+  stats?: { byUser: { userId: string; name: string; count: number }[]; byEntry: { entryId: string; count: number }[] };
+  /** On a save: the module's rule that was switched off. */
+  switchedOff?: string[];
+}
+
+export interface AssignmentHistoryItem {
+  id: string;
+  record: { id: string; module: string; title: string | null };
+  user: { id: string; name: string };
+  entry: { id: string; name: string } | null;
+  via: 'create' | 'bulk' | 'workflow';
+  createdAt: string;
+}
+
+export interface BulkAssignResult {
+  rule: string | null;
+  assigned: number;
+  notMatched: string[];
+  succeeded: string[];
+  failed: { id: string; code: string; message: string }[];
 }

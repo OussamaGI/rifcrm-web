@@ -124,11 +124,15 @@ export function CreateRecordEditor({ module, modules, action, onChange, n }: { m
           <MenuItem value="">Don't link</MenuItem>
           {links.map((f) => <MenuItem key={f.name} value={f.name}>{f.label}</MenuItem>)}
         </TextField>
-        <TextField select size="small" label="Owner" value={action.owner.mode} onChange={(e) => onChange({ ...action, owner: { mode: e.target.value as 'record_owner' | 'user' } })}>
+        <TextField select size="small" label="Owner" value={action.owner.mode} onChange={(e) => onChange({ ...action, owner: { mode: e.target.value as 'record_owner' | 'user' | 'rules' } })}>
           <MenuItem value="record_owner">The record's owner</MenuItem>
           <MenuItem value="user">A specific user</MenuItem>
+          <MenuItem value="rules">The assignment rules</MenuItem>
         </TextField>
       </Box>
+      {action.owner.mode === 'rules' && (
+        <Typography variant="caption" color="text.secondary">The target module's active assignment rule chooses the owner; if no entry matches, it is the triggering record's owner.</Typography>
+      )}
       {action.owner.mode === 'user' && (
         <UserInput label="Owner of the new record" value={action.owner.userId ? ({ id: action.owner.userId, module: 'users', title: null } as RecordRef) : null}
           onChange={(r) => onChange({ ...action, owner: { mode: 'user', userId: r?.id } })} />

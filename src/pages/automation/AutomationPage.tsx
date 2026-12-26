@@ -20,6 +20,7 @@ import { formatDateTime } from '../../crm/fields';
 import { STATUS_COLOR, STATUS_LABEL, describeAction, describeTrigger, mergeFields } from './helpers';
 import { SavedActionsTab } from './SavedActions';
 import { FunctionsTab } from './FunctionsTab';
+import { AssignmentRulesTab } from './AssignmentRulesTab';
 import { useFunctions } from '../../api/functions';
 
 function WorkflowsTab({ modules }: { modules: ModuleDef[] }) {
@@ -267,7 +268,7 @@ function TemplatesTab({ modules }: { modules: ModuleDef[] }) {
   );
 }
 
-const TABS = ['workflows', 'field-updates', 'email-notifications', 'templates', 'functions'] as const;
+const TABS = ['workflows', 'field-updates', 'email-notifications', 'templates', 'assignment', 'functions'] as const;
 
 /** Settings → Automation: workflows, saved actions and email templates (Phase 6). */
 export function AutomationPage() {
@@ -279,13 +280,14 @@ export function AutomationPage() {
   const all = modules.data ?? [];
   return (
     <>
-      <PageHeader title="Automation" subtitle="Update fields, send emails and create records automatically." />
+      <PageHeader title="Automation" subtitle="Update fields, send emails, create records and assign new records automatically." />
       <Tabs value={tab} onChange={(_, v: string) => setParams(v === 'workflows' ? {} : { tab: v }, { replace: true })} variant="scrollable" allowScrollButtonsMobile
         sx={{ mb: 3, borderBottom: 1, borderColor: 'divider' }}>
         <Tab value="workflows" label="Workflows" />
         <Tab value="field-updates" label="Field updates" />
         <Tab value="email-notifications" label="Email notifications" />
         <Tab value="templates" label="Email templates" />
+        <Tab value="assignment" label="Assignment rules" />
         {functions && <Tab value="functions" label="Functions" />}
       </Tabs>
       {modules.isLoading ? (
@@ -296,6 +298,8 @@ export function AutomationPage() {
         <SavedActionsTab key="field_update" type="field_update" modules={all} />
       ) : tab === 'email-notifications' ? (
         <SavedActionsTab key="email" type="email" modules={all} />
+      ) : tab === 'assignment' ? (
+        <AssignmentRulesTab modules={all} />
       ) : tab === 'functions' ? (
         <FunctionsTab modules={all} />
       ) : (

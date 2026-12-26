@@ -6,6 +6,7 @@ import {
   Typography,
 } from '@mui/material';
 import Add from '@mui/icons-material/Add';
+import AssignmentIndOutlined from '@mui/icons-material/AssignmentIndOutlined';
 import ArrowDownward from '@mui/icons-material/ArrowDownward';
 import ArrowUpward from '@mui/icons-material/ArrowUpward';
 import Close from '@mui/icons-material/Close';
@@ -38,7 +39,7 @@ const EVENTS: { value: RecordEvent; label: string }[] = [
   { value: 'update', label: 'Updated' },
   { value: 'delete', label: 'Deleted' },
 ];
-const ACTION_ICONS = { field_update: <EditNoteOutlined fontSize="small" />, email: <MailOutline fontSize="small" />, create_record: <PostAddOutlined fontSize="small" />, function: <CodeOutlined fontSize="small" /> };
+const ACTION_ICONS = { field_update: <EditNoteOutlined fontSize="small" />, email: <MailOutline fontSize="small" />, create_record: <PostAddOutlined fontSize="small" />, function: <CodeOutlined fontSize="small" />, assign: <AssignmentIndOutlined fontSize="small" /> };
 
 interface Draft {
   name: string;
@@ -66,6 +67,7 @@ function toDraft(w: Workflow | undefined, modules: ModuleDef[]): Draft {
 
 function newAction(type: WorkflowAction['type']): WorkflowAction & { key: number } {
   if (type === 'function') return { type, functionId: '', applyUpdates: true, key: ++seq };
+  if (type === 'assign') return { type, key: ++seq };
   if (type !== 'create_record') return { type, actionId: '', key: ++seq };
   return { type, module: '', mappings: [], owner: { mode: 'record_owner' }, linkField: null, key: ++seq };
 }
@@ -312,7 +314,7 @@ export function WorkflowEditorPage() {
       ...(!draft.module ? ['Choose a module'] : []),
       ...(filters.some((f) => !f) ? ['Complete or remove each criterion'] : []),
       ...(!draft.actions.length ? ['Add at least one action'] : []),
-      ...draft.actions.flatMap((a, i) => (a.type === 'function' ? (a.functionId ? [] : [`Action ${i + 1}: choose a function`]) : a.type !== 'create_record' && !a.actionId ? [`Action ${i + 1}: choose a ${SAVED_LABELS[a.type].one}`] : [])),
+      ...draft.actions.flatMap((a, i) => (a.type === 'function' ? (a.functionId ? [] : [`Action ${i + 1}: choose a function`]) : a.type !== 'create_record' && a.type !== 'assign' && !a.actionId ? [`Action ${i + 1}: choose a ${SAVED_LABELS[a.type].one}`] : [])),
     ];
     setErrors(problems);
     if (problems.length) return;
@@ -405,7 +407,12 @@ export function WorkflowEditorPage() {
                         <FunctionActionEditor n={i + 1} module={module} action={a} onChange={(x) => setAction(a.key, x)}
                           deleteOnly={draft.trigger.type === 'record' && draft.trigger.events.length === 1 && draft.trigger.events[0] === 'delete'} />
                       )}
-                      {a.type !== 'create_record' && a.type !== 'function' && (
+                      {a.type === 'assign' && (
+                        <Typography variant="body2" color="text.secondary">
+                          Gives the record an owner with {module.displayName}'s active assignment rule, as if it were new: the first entry that matches assigns it to the next person of its pool. Records that match no entry keep their owner.
+                        </Typography>
+                      )}
+                      {a.type !== 'create_record' && a.type !== 'function' && a.type !== 'assign' && (
                         <SavedActionPicker type={a.type} module={module} modules={modules.data ?? []} value={a.actionId} onChange={(actionId) => setAction(a.key, { type: a.type, actionId })} />
                       )}
                       {a.type === 'create_record' && <CreateRecordEditor n={i + 1} module={module} modules={modules.data ?? []} action={a} onChange={(x) => setAction(a.key, x)} />}
@@ -419,7 +426,7 @@ export function WorkflowEditorPage() {
                   <Button variant="outlined" startIcon={<Add />} disabled={draft.actions.length >= MAX_ACTIONS} onClick={(e) => setAddMenu(e.currentTarget)}>Add action</Button>
                   <Menu anchorEl={addMenu} open={!!addMenu} onClose={() => setAddMenu(null)}>
                     {(Object.keys(ACTION_LABELS) as WorkflowAction['type'][]).filter((t) => t !== 'function' || can('functions:read')).map((t) => (
-                      <MenuItem key={t} disabled={t === 'field_update' && draft.trigger.type === 'record' && draft.trigger.events.length === 1 && draft.trigger.events[0] === 'delete'}
+                      <MenuItem key={t} disabled={(t === 'field_update' || t === 'assign') && draft.trigger.type === 'record' && draft.trigger.events.length === 1 && draft.trigger.events[0] === 'delete'}
                         onClick={() => { set({ actions: [...draft.actions, newAction(t)] }); setAddMenu(null); }}>
                         <ListItemIcon>{ACTION_ICONS[t]}</ListItemIcon>{ACTION_LABELS[t]}
                       </MenuItem>

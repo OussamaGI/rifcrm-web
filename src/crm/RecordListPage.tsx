@@ -18,6 +18,7 @@ import FilterAltOff from '@mui/icons-material/FilterAltOff';
 import Search from '@mui/icons-material/Search';
 import { errorMessage } from '../api/client';
 import { downloadRecordsCsv, useBulkDelete, useBulkUpdate, useRecords, type RecordQuery } from '../api/records';
+import { useBulkAssign } from '../api/assignment';
 import type { BulkResult, CrmRecord, ListView, ModuleDef, RecordRef, ViewFilter } from '../api/types';
 import { useDeleteView, useViews } from '../api/views';
 import { useAuth } from '../auth/AuthContext';
@@ -199,6 +200,17 @@ export function RecordListPage({ module }: { module: ModuleDef }) {
   const [assignee, setAssignee] = useState<RecordRef | null>(null);
   const bulkDelete = useBulkDelete(module.name);
   const bulkUpdate = useBulkUpdate(module.name);
+  const bulkAssign = useBulkAssign(module.name);
+  const [confirmAssign, setConfirmAssign] = useState(false);
+  const assignWithRules = () =>
+    bulkAssign.mutateAsync([...selected]).then(
+      (r) => {
+        const parts = [`${r.assigned} assigned by “${r.rule}”`, ...(r.notMatched.length ? [`${r.notMatched.length} matched no entry and kept their owner`] : []), ...(r.failed.length ? [`${r.failed.length} failed: ${r.failed[0]!.message}`] : [])];
+        notify(parts.join(', '), r.failed.length ? 'warning' : 'success');
+        setSelected(new Set());
+      },
+      (e) => notify(errorMessage(e), 'error'),
+    ).finally(() => setConfirmAssign(false));
 
   const report = (result: BulkResult, verb: string) => {
     const ok = result.succeeded.length;
@@ -355,6 +367,7 @@ export function RecordListPage({ module }: { module: ModuleDef }) {
           <Stack direction="row" spacing={1} sx={{ px: 2, py: 1, bgcolor: 'action.selected', alignItems: 'center' }}>
             <Typography sx={{ flexGrow: 1 }}>{selected.size} selected</Typography>
             {perm('update') && can('users:read') && <Button size="small" onClick={() => { setAssignee(null); setAssignOpen(true); }}>Assign owner</Button>}
+            {perm('update') && module.assignmentRule && <Button size="small" onClick={() => setConfirmAssign(true)}>Assign with rules</Button>}
             {perm('delete') && <Button size="small" color="error" startIcon={<DeleteOutlined />} onClick={() => setConfirmDelete(true)}>Delete</Button>}
           </Stack>
         )}
@@ -471,6 +484,16 @@ export function RecordListPage({ module }: { module: ModuleDef }) {
         onConfirm={() =>
           bulkDelete.mutateAsync([...selected]).then((r) => report(r, 'deleted'), (e) => notify(errorMessage(e), 'error')).finally(() => setConfirmDelete(false))
         }
+      />
+
+      <ConfirmDialog
+        open={confirmAssign}
+        loading={bulkAssign.isPending}
+        title={`Assign ${selected.size} ${selected.size === 1 ? module.singularName.toLowerCase() : module.displayName.toLowerCase()} with the rules?`}
+        message={`“${module.assignmentRule?.name}” gives each selected record, in turn, to the next person of the first entry that matches it. Records that match no entry keep their owner.`}
+        confirmLabel="Assign with rules"
+        onClose={() => setConfirmAssign(false)}
+        onConfirm={assignWithRules}
       />
 
       <Dialog open={assignOpen} onClose={() => setAssignOpen(false)} fullWidth maxWidth="xs">

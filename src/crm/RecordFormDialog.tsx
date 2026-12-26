@@ -13,7 +13,7 @@ import { fullName } from '../utils/validation';
 import { buildSchema, fromFormValue, initialValues, type FormValue } from './fields';
 import { FieldInput } from './FieldInput';
 import { useLayoutRules, withRequired, withRules } from './rules';
-import { UserInput } from './UserInput';
+import { OwnerField, createdMessage, ownerByRulesDefault } from './OwnerField';
 
 interface Props {
   module: ModuleDef;
@@ -72,6 +72,7 @@ function OnePageFormDialog({ module, open, record, preset, presetRefs, onClose, 
   }, [module, record, lockedFields]);
   const schema = useMemo(() => buildSchema(editable), [editable]);
   const [owner, setOwner] = useState<RecordRef | null>(null);
+  const [byRules, setByRules] = useState(false);
 
   // Layout and validation rules (AUT-13, AUT-17) on top of the field rules.
   const resolver = useMemo(() => withRules(yupResolver(schema) as never, module, record, new Set(editable.map((f) => f.name))), [schema, module, record, editable]);
@@ -84,6 +85,7 @@ function OnePageFormDialog({ module, open, record, preset, presetRefs, onClose, 
     reset(initialValues(module, record, preset, presetRefs));
     const o = record ? record.owner : user;
     setOwner(o ? { id: o.id, module: 'users', title: fullName(o), email: o.email } : null);
+    setByRules(ownerByRulesDefault(module, !record));
   }, [open, module, record?.id, record?.updatedAt, preset, presetRefs, reset, user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const currency = useWatch({ control, name: 'currency' });
@@ -98,12 +100,13 @@ function OnePageFormDialog({ module, open, record, preset, presetRefs, onClose, 
       payload[f.name] = v;
     }
     const ownerChanged = owner && owner.id !== (record ? record.owner?.id : user?.id);
-    if (ownerChanged || (!record && owner)) payload.ownerId = owner!.id;
+    // AUT-25: left to the assignment rules, no owner is sent.
+    if (!(byRules && !record) && (ownerChanged || (!record && owner))) payload.ownerId = owner!.id;
 
     try {
       const saved = await save.mutateAsync({ id: record?.id, values: payload });
-      notify(record ? `${module.singularName} updated` : `${module.singularName} created`);
-      onSaved?.(saved);
+      notify(record ? `${module.singularName} updated` : createdMessage(module, saved));
+      if (saved.visible !== false) onSaved?.(saved);
       onClose();
     } catch (err) {
       const details = errorDetails(err);
@@ -152,12 +155,8 @@ function OnePageFormDialog({ module, open, record, preset, presetRefs, onClose, 
                 </Box>
               </Box>
             ))}
-            {can('users:read') && (
-              <Box>
-                <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1.5, textTransform: 'uppercase', letterSpacing: 0.5 }}>Ownership</Typography>
-                <UserInput label="Owner" value={owner} onChange={setOwner} disableClearable helperText="Who is responsible for this record. You can assign yourself or members of your team." />
-              </Box>
-            )}
+            <OwnerField module={module} creating={!record} byRules={byRules} onByRules={setByRules} owner={owner} onOwner={setOwner} canPick={can('users:read')}
+              helperText="Who is responsible for this record. You can assign yourself or members of your team." />
           </Stack>
         </DialogContent>
         <DialogActions>

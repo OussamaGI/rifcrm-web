@@ -48,6 +48,7 @@ export const ACTION_LABELS: Record<WorkflowAction['type'], string> = {
   email: 'Send an email',
   create_record: 'Create a record',
   function: 'Run a function',
+  assign: 'Assign with rules',
 };
 
 /** Labels of action outcomes in run histories: blueprint runs also send to webhooks. */
@@ -63,6 +64,7 @@ export const SAVED_LABELS: Record<SavedActionType, { one: string; many: string }
 export function describeAction(a: WorkflowAction, modules: ModuleDef[], saved: SavedAction[], functions: { id: string; label: string }[] = []): string {
   if (a.type === 'create_record') return `Create a ${modules.find((x) => x.name === a.module)?.singularName.toLowerCase() ?? a.module}`;
   if (a.type === 'function') return `Run ${functions.find((f) => f.id === a.functionId)?.label ?? 'a function'}`;
+  if (a.type === 'assign') return 'Assign with the assignment rule';
   const s = saved.find((x) => x.id === a.actionId);
   return `${ACTION_LABELS[a.type]}: ${s?.name ?? '(deleted)'}`;
 }

@@ -121,6 +121,14 @@ Module pages are generated from the metadata returned by `GET /api/v1/modules`. 
 - **Pages:** `LayoutRulesPage.tsx` (branches with `CriteriaEditor`, fields and sections to show, fields to require) and `ValidationRulesPage.tsx` (checks, conditions, message); `ProblemList.tsx` shows the API's reasons.
 - **Forms:** `crm/rules.ts` evaluates the module's `layoutRules` and `validationRules` (from `GET /modules`) as the API does: `useLayoutRules` gives the hidden and required fields, `withRules` wraps the form's resolver. Used by `RecordFormDialog`, `RecordWizardDialog` (skipped screens) and `RecordDetailPage`.
 
+## Assignment rules (Phase 24)
+
+*Settings → Automation → Assignment rules* (`/settings/automation?tab=assignment`, `automation:read`), with rule pages at `/settings/automation/assignment-rules/:id`. The code is in `src/pages/automation/AssignmentRulesTab.tsx` and `AssignmentRulePage.tsx`, the hooks in `src/api/assignment.ts`.
+
+- **Pages:** the list (one active rule per module, switching another on asks first) and the rule page with entries (conditions with `CriteriaEditor`, a pool of users and roles), who is next, *Start over* and the history.
+- **Forms:** `crm/OwnerField.tsx` shows *Assigned by the rules* on new records of a module whose definition has an `assignmentRule`, and `createdMessage` names the owner chosen. Used by `RecordFormDialog` and `RecordWizardDialog`.
+- **Bulk:** *Assign with rules* on list pages calls `POST /{module}/bulk-assign`.
+
 ## API apps (Phases 10 and 11)
 
 *Settings → Integrations → API apps* (`/settings/api-apps`, needs `api_apps:read`) lets admins connect other software to the REST API (RifCRM v2, `../docs/spec-v2.md`). The code is in `src/pages/admin/apiApps/` and the hooks in `src/api/apiApps.ts`.

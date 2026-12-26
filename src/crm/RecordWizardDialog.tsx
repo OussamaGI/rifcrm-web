@@ -22,7 +22,7 @@ import { fullName } from '../utils/validation';
 import { buildSchema, fromFormValue, initialValues, type FormValue } from './fields';
 import { FieldInput } from './FieldInput';
 import { useLayoutRules, withRequired, withRules } from './rules';
-import { UserInput } from './UserInput';
+import { OwnerField, createdMessage, ownerByRulesDefault } from './OwnerField';
 
 export interface RecordWizardProps {
   module: ModuleDef;
@@ -93,6 +93,7 @@ export function RecordWizardDialog({ module, wizard, open, record, preset, prese
   /** The furthest screen reached; later ones open from the progress indicator once reached. */
   const [reached, setReached] = useState(0);
   const [owner, setOwner] = useState<RecordRef | null>(null);
+  const [byRules, setByRules] = useState(false);
   const [draftId, setDraftId] = useState<string | null>(null);
   const [leaving, setLeaving] = useState(false);
   const [confirming, setConfirming] = useState<WizardButton | null>(null);
@@ -111,6 +112,7 @@ export function RecordWizardDialog({ module, wizard, open, record, preset, prese
     reset(initialValues(module, record, draft ? draft.values : preset, presetRefs));
     const o = record ? record.owner : user;
     setOwner(o ? { id: o.id, module: 'users', title: fullName(o), email: o.email } : null);
+    setByRules(ownerByRulesDefault(module, !record));
     setDraftId(draft?.id ?? null);
     const resumeAt = draft?.screen ? screens.findIndex((s) => s.id === draft.screen!.id) : -1;
     startAt(Math.max(0, resumeAt));
@@ -167,7 +169,8 @@ export function RecordWizardDialog({ module, wizard, open, record, preset, prese
     }
     if (!forDraft) {
       const ownerChanged = owner && owner.id !== (record ? record.owner?.id : user?.id);
-      if (ownerChanged || (!editing && owner)) out.ownerId = owner!.id;
+      // AUT-25: left to the assignment rules, no owner is sent.
+      if (!(byRules && !editing) && (ownerChanged || (!editing && owner))) out.ownerId = owner!.id;
     }
     return out;
   };
@@ -203,8 +206,8 @@ export function RecordWizardDialog({ module, wizard, open, record, preset, prese
       const saved = await save.mutateAsync({ id: record?.id, values: payload(getValues()) });
       if (draftId) await deleteDraft.mutateAsync(draftId).catch(() => undefined);
       setDraftId(null);
-      notify(editing ? `${module.singularName} updated` : `${module.singularName} created`);
-      if (intent.kind === 'function') {
+      notify(editing ? `${module.singularName} updated` : createdMessage(module, saved));
+      if (intent.kind === 'function' && saved.visible !== false) {
         try {
           const run = await runButton.mutateAsync({ wizardId: wizard.id, buttonId: intent.button.id, recordId: saved.id });
           notify(run.error ? `${intent.button.label}: ${run.error}` : `${intent.button.label}: ${run.message ?? 'done'}`, run.error ? 'error' : 'success');
@@ -217,7 +220,7 @@ export function RecordWizardDialog({ module, wizard, open, record, preset, prese
         startAt(0);
         return;
       }
-      onSaved?.(saved);
+      if (saved.visible !== false) onSaved?.(saved);
       onClose();
     } catch (err) {
       showServerError(err);
@@ -333,11 +336,9 @@ export function RecordWizardDialog({ module, wizard, open, record, preset, prese
                   </Box>
                 );
               })}
-              {last && can('users:read') && (
-                <Box>
-                  <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1.5, textTransform: 'uppercase', letterSpacing: 0.5 }}>Ownership</Typography>
-                  <UserInput label="Owner" value={owner} onChange={setOwner} disableClearable helperText="Who is responsible for this record." />
-                </Box>
+              {last && (
+                <OwnerField module={module} creating={!editing} byRules={byRules} onByRules={setByRules} owner={owner} onOwner={setOwner} canPick={can('users:read')}
+                  helperText="Who is responsible for this record." />
               )}
             </Stack>
           </DialogContent>

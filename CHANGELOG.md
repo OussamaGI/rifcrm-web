@@ -2,6 +2,16 @@
 
 One section per phase, newest first. Requirements are in `../AGENTS.md` and the structure in `README.md`.
 
+## Phase 24: Assignment rules (2026-12-26)
+
+Delivers the web side of AUT-21 to AUT-28 (`../docs/spec-assignment-rules.md`).
+
+- **Settings → Automation → Assignment rules** (`pages/automation/AssignmentRulesTab.tsx`): a new tab listing each rule with its entries' summaries, module, assignments in the last 30 days and an *Active* switch (switching one on asks first, as it switches off the module's active rule), with search, module filter, duplicate and delete.
+- **Rule page** (`AssignmentRulePage.tsx`, `/settings/automation/assignment-rules/:id`): name, description, module (fixed), *Active*; up to 10 entries in order, each with an optional name, conditions (`CriteriaEditor`, all or any) and a pool of users (in order, each with a pause switch) and roles; it refuses a catch-all before the last entry and warns when an earlier entry takes every record a later one would match (`unreachable`). Saved entries show who is next, the rotation (paused, inactive or without access) and their 30-day count, with *Start over*; a *History* view lists the assignments with counts per person.
+- **Record forms** (`crm/OwnerField.tsx`): on new records of a module with an active rule (`assignmentRule` in the module definition), the one-page form and wizards show *Assigned by the rules* instead of the owner picker, and send no owner; turning it off lets people choose. The message names the owner the rules chose, and explains when the creator can't see the new record.
+- **Elsewhere:** *Assign with rules* bulk action on list pages; the workflow action *Assign with rules* and *The assignment rules* as owner of *create a record* (workflows and blueprints); the Users, Roles and field-delete confirmations name the assignment rules concerned; the `assignment.unavailable` notification icon; Settings search features.
+- **Tests:** `phase24.test.tsx`. 173 tests across 25 files.
+
 ## Phase 23: Layout rules and validation rules (2026-12-26)
 
 Delivers the web side of AUT-11 to AUT-20, CMB-7 and CMB-10 (`../docs/spec-rules.md`).

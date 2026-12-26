@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { assignmentNote, useAssignmentUsage } from '../../api/assignment';
 import { Alert, Button, Card, Chip, IconButton, LinearProgress, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tooltip, Typography } from '@mui/material';
 import Add from '@mui/icons-material/Add';
 import EditOutlined from '@mui/icons-material/EditOutlined';
@@ -23,6 +24,7 @@ export function RolesPage() {
   const notify = useNotify();
   const [editing, setEditing] = useState<{ role: Role | null; readOnly: boolean } | null>(null);
   const [deleting, setDeleting] = useState<Role | null>(null);
+  const usage = useAssignmentUsage({ roleId: deleting?.id }, !!deleting && can('automation:read'));
 
   return (
     <>
@@ -94,7 +96,7 @@ export function RolesPage() {
         open={!!deleting}
         destructive
         title="Delete role?"
-        message={`"${deleting?.displayName}" will be permanently deleted.`}
+        message={`"${deleting?.displayName}" will be permanently deleted.${assignmentNote(usage.data, 'it leaves those pools, and a rule left with nobody to assign to is switched off')}`}
         confirmLabel="Delete"
         loading={remove.isPending}
         onClose={() => setDeleting(null)}

@@ -1,4 +1,5 @@
 import { Link as RouterLink } from 'react-router';
+import { assignmentNote, useAssignmentUsage } from '../../api/assignment';
 import { useDeferredValue, useState } from 'react';
 import {
   Alert, Box, Button, Card, Chip, IconButton, InputAdornment, LinearProgress, Menu, MenuItem, Stack, Table, TableBody, TableCell,
@@ -42,6 +43,7 @@ export function UsersPage() {
   const [formUser, setFormUser] = useState<User | null | undefined>(undefined); // undefined = closed, null = invite
   const [menu, setMenu] = useState<{ anchor: HTMLElement; user: User } | null>(null);
   const [confirm, setConfirm] = useState<{ user: User; kind: 'deactivate' | 'revoke' } | null>(null);
+  const usage = useAssignmentUsage({ userId: confirm?.user.id }, confirm?.kind === 'deactivate' && can('automation:read'));
   const update = useUpdateUser();
   const remove = useDeleteUser();
   const resend = useResendInvite();
@@ -206,7 +208,7 @@ export function UsersPage() {
         message={
           confirm?.kind === 'revoke'
             ? `The invitation for ${confirm.user.email} will stop working.`
-            : `${confirm ? fullName(confirm.user) : ''} will be signed out and can no longer sign in. Their direct reports will move to their manager. You can reactivate them later.`
+            : `${confirm ? fullName(confirm.user) : ''} will be signed out and can no longer sign in. Their direct reports will move to their manager. You can reactivate them later.${assignmentNote(usage.data, 'they leave those pools, and a rule left with nobody to assign to is switched off')}`
         }
         confirmLabel={confirm?.kind === 'revoke' ? 'Revoke' : 'Deactivate'}
         onClose={() => setConfirm(null)}

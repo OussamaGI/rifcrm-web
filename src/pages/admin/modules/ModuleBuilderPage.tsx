@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { assignmentNote, useAssignmentUsage } from '../../../api/assignment';
 import { Link as RouterLink, useNavigate, useParams, useSearchParams } from 'react-router';
 import {
   Alert, Box, Button, Card, CardContent, Checkbox, Chip, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, FormControlLabel, IconButton,
@@ -26,6 +27,8 @@ type TabName = (typeof TABS)[number];
 function FieldsTab({ module, editable }: { module: ModuleDef; editable: boolean }) {
   const [editing, setEditing] = useState<{ field: FieldDef | null } | null>(null);
   const [deleting, setDeleting] = useState<FieldDef | null>(null);
+  const { can } = useAuth();
+  const usage = useAssignmentUsage({ module: module.name, field: deleting?.name }, !!deleting && can('automation:read'));
   const remove = useDeleteField(module.name);
   const notify = useNotify();
   const byName = new Map(module.fields.map((f) => [f.name, f]));
@@ -102,7 +105,7 @@ function FieldsTab({ module, editable }: { module: ModuleDef; editable: boolean 
         open={!!deleting}
         destructive
         title={`Delete the “${deleting?.label}” field?`}
-        message={`Its values are removed from every ${module.singularName.toLowerCase()} record, and it is removed from layouts, views, reports, dashboards and webhooks. Layout and validation rules about it are deleted; workflows and rules that use it otherwise are switched off for you to review. This cannot be undone.`}
+        message={`Its values are removed from every ${module.singularName.toLowerCase()} record, and it is removed from layouts, views, reports, dashboards and webhooks. Layout and validation rules about it are deleted; workflows and rules that use it otherwise are switched off for you to review.${assignmentNote(usage.data, 'their conditions on it are removed and they are switched off')} This cannot be undone.`}
         confirmLabel="Delete field"
         loading={remove.isPending}
         onClose={() => setDeleting(null)}

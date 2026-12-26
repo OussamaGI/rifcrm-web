@@ -20,6 +20,7 @@ const OrganizationPage = lazy(() => import('./pages/admin/OrganizationPage').the
 const AuditLogPage = lazy(() => import('./pages/admin/AuditLogPage').then((m) => ({ default: m.AuditLogPage })));
 const ModulesPage = lazy(() => import('./pages/admin/modules/ModulesPage').then((m) => ({ default: m.ModulesPage })));
 const AutomationPage = lazy(() => import('./pages/automation/AutomationPage').then((m) => ({ default: m.AutomationPage })));
+const AssignmentRulePage = lazy(() => import('./pages/automation/AssignmentRulePage').then((m) => ({ default: m.AssignmentRulePage })));
 const WorkflowEditorPage = lazy(() => import('./pages/automation/WorkflowEditorPage').then((m) => ({ default: m.WorkflowEditorPage })));
 const FunctionsPage = lazy(() => import('./pages/automation/FunctionsPage').then((m) => ({ default: m.FunctionsPage })));
 const FunctionPage = lazy(() => import('./pages/automation/FunctionPage').then((m) => ({ default: m.FunctionPage })));
@@ -93,6 +94,7 @@ export function App() {
               <Route path="modules" element={<RequirePermission permission="modules:read"><ModulesPage /></RequirePermission>} />
               <Route path="modules/:name" element={<RequirePermission permission="modules:read"><ModuleBuilderPage /></RequirePermission>} />
               <Route path="automation" element={<RequirePermission permission="automation:read"><AutomationPage /></RequirePermission>} />
+              <Route path="automation/assignment-rules/:id" element={<RequirePermission permission="automation:read"><AssignmentRulePage /></RequirePermission>} />
               <Route path="automation/workflows/:id" element={<RequirePermission permission="automation:read"><WorkflowEditorPage /></RequirePermission>} />
               <Route path="blueprints" element={<RequirePermission permission="blueprints:read"><BlueprintsPage /></RequirePermission>} />
               <Route path="blueprints/:id" element={<RequirePermission permission="blueprints:read"><BlueprintPage /></RequirePermission>} />
