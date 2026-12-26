@@ -146,6 +146,10 @@ export interface FieldDeleteResult {
   valuesCleared: number;
   /** Workflows whose criteria or trigger used the field, switched off for review. */
   workflowsSwitchedOff: { id: string; name: string }[];
+  /** Layout and validation rules deleted because they were about the field (AUT-18). */
+  rulesDeleted?: string[];
+  /** Rules that lost a condition, check or action on it, switched off for review. */
+  rulesSwitchedOff?: string[];
 }
 
 export interface ModuleDef {
@@ -167,6 +171,10 @@ export interface ModuleDef {
   sections: LayoutSectionDef[];
   /** The layout `sections` come from (GET /modules only). */
   layout?: { id: string; name: string };
+  /** Active layout rules of the user's layout (AUT-13), GET /modules and /modules/{name} only. */
+  layoutRules?: LayoutRuleDef[];
+  /** Active validation rules of the module (AUT-17). */
+  validationRules?: ValidationRuleDef[];
 }
 
 export interface LayoutSectionDef {
@@ -1131,3 +1139,63 @@ export interface WizardDraft {
   updatedAt: string;
 }
 
+
+// ---------------------------------------------------------------------------
+// Layout rules and validation rules (Phase 23, AUT-11 … AUT-20)
+// ---------------------------------------------------------------------------
+
+export interface RuleBranch {
+  match: 'all' | 'any';
+  conditions: ViewFilter[];
+  showFields: string[];
+  showSections: string[];
+  requireFields: string[];
+}
+
+export interface LayoutRuleDef {
+  id: string;
+  name: string;
+  field: string;
+  branches: RuleBranch[];
+}
+
+export interface LayoutRule extends LayoutRuleDef {
+  description: string | null;
+  module: { name: string; displayName: string; singularName: string };
+  layout: { id: string; name: string };
+  fieldLabel: string;
+  summary: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const CHECK_OPS = ['eq', 'ne', 'gt', 'gte', 'lt', 'lte', 'contains', 'not_contains', 'pattern', 'min_length', 'max_length', 'not_empty'] as const;
+export type CheckOp = (typeof CHECK_OPS)[number];
+export type CheckKind = 'value' | 'field' | 'today';
+
+export interface RuleCheck {
+  op: CheckOp;
+  kind: CheckKind;
+  value: string;
+}
+
+export interface ValidationRuleDef {
+  id: string;
+  name: string;
+  field: string;
+  message: string;
+  match: 'all' | 'any';
+  conditions: ViewFilter[];
+  checks: RuleCheck[];
+}
+
+export interface ValidationRule extends ValidationRuleDef {
+  description: string | null;
+  module: { name: string; displayName: string; singularName: string };
+  fieldLabel: string;
+  summary: string;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+}

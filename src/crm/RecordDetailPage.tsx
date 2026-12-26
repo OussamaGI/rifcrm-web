@@ -28,14 +28,18 @@ import { useRecordTransitions } from '../api/blueprints';
 import { BlueprintBars, BlueprintHistoryCard } from './BlueprintBar';
 import { ChangeLayoutDialog } from './ChangeLayoutDialog';
 import { NotesCard } from './NotesCard';
+import { evaluateLayout } from './rules';
 
 const isEmpty = (v: unknown) => v === null || v === undefined || v === '' || (Array.isArray(v) && !v.length);
 
 function Sections({ module, record }: { module: ModuleDef; record: CrmRecord }) {
+  // Fields a layout rule hides for this record's values aren't shown (AUT-13).
+  const hidden = module.layoutRules?.length ? evaluateLayout(module, module.layoutRules, record.data).hidden : new Set<string>();
   return (
     <Stack spacing={2}>
       {module.sections.map((section) => {
-        const fields = section.fields.map((n) => module.fields.find((f) => f.name === n)!).filter(Boolean);
+        const fields = section.fields.filter((n) => !hidden.has(n)).map((n) => module.fields.find((f) => f.name === n)!).filter(Boolean);
+        if (!fields.length) return null;
         // Sections made only of system-maintained fields (e.g. lead conversion) appear once they have values.
         if (fields.every((f) => f.readOnly && isEmpty(record.data[f.name]))) return null;
         return (

@@ -13,7 +13,7 @@ type Row = FilterDraft & { key: number };
  * Criteria built with the filter editor of UX-19 (all must match). Incomplete
  * rows stay on screen but are left out of the criteria handed back.
  */
-export function CriteriaEditor({ module, value, onChange, empty, exclude = [], label = 'Criterion', max = 20 }: {
+export function CriteriaEditor({ module, value, onChange, empty, exclude = [], label = 'Criterion', max = 20, fieldsOnly }: {
   module: ModuleDef;
   value: ViewFilter[];
   onChange: (v: ViewFilter[]) => void;
@@ -23,6 +23,8 @@ export function CriteriaEditor({ module, value, onChange, empty, exclude = [], l
   exclude?: string[];
   label?: string;
   max?: number;
+  /** Only the module's fields (see FilterFields). */
+  fieldsOnly?: boolean;
 }) {
   const [rows, setRows] = useState<Row[]>(() => value.map((f) => ({ ...filterToDraft(module, f), key: ++seq })));
   // Reload from outside only when the criteria change for another reason (another transition selected, reset).
@@ -48,7 +50,7 @@ export function CriteriaEditor({ module, value, onChange, empty, exclude = [], l
       {rows.map((r, i) => (
         <Stack key={r.key} direction="row" spacing={1} sx={{ alignItems: 'flex-start' }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
-            <FilterFields module={shown} name={`${label} ${i + 1}`} allowMe={false} draft={r} onChange={(d) => emit(rows.map((x) => (x.key === r.key ? { ...d, key: r.key } : x)))} />
+            <FilterFields module={shown} name={`${label} ${i + 1}`} allowMe={false} fieldsOnly={fieldsOnly} draft={r} onChange={(d) => emit(rows.map((x) => (x.key === r.key ? { ...d, key: r.key } : x)))} />
           </Box>
           <IconButton aria-label={`Remove ${label.toLowerCase()} ${i + 1}`} onClick={() => emit(rows.filter((x) => x.key !== r.key))}><Close /></IconButton>
         </Stack>

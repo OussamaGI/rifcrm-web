@@ -12,6 +12,7 @@ import { useNotify } from '../components/Notifier';
 import { fullName } from '../utils/validation';
 import { buildSchema, fromFormValue, initialValues, type FormValue } from './fields';
 import { FieldInput } from './FieldInput';
+import { useLayoutRules, withRequired, withRules } from './rules';
 import { UserInput } from './UserInput';
 
 interface Props {
@@ -72,9 +73,10 @@ function OnePageFormDialog({ module, open, record, preset, presetRefs, onClose, 
   const schema = useMemo(() => buildSchema(editable), [editable]);
   const [owner, setOwner] = useState<RecordRef | null>(null);
 
-  const { control, handleSubmit, reset, setError, formState: { errors, isSubmitting, dirtyFields } } = useForm<Values>({
-    resolver: yupResolver(schema) as never,
-  });
+  // Layout and validation rules (AUT-13, AUT-17) on top of the field rules.
+  const resolver = useMemo(() => withRules(yupResolver(schema) as never, module, record, new Set(editable.map((f) => f.name))), [schema, module, record, editable]);
+  const { control, handleSubmit, reset, setError, formState: { errors, isSubmitting, dirtyFields } } = useForm<Values>({ resolver });
+  const rules = useLayoutRules(module, control, record);
 
   // Reset only when the dialog opens or its subject changes (not on every render).
   useEffect(() => {
@@ -117,7 +119,11 @@ function OnePageFormDialog({ module, open, record, preset, presetRefs, onClose, 
   const sections = module.sections
     .map((s) => ({
       name: s.name,
-      fields: s.fields.map((n) => editable.find((f) => f.name === n) ?? (record && lockedFields?.[n] ? module.fields.find((f) => f.name === n) : undefined)).filter((f) => !!f),
+      fields: s.fields
+        .filter((n) => !rules.hidden.has(n))
+        .map((n) => editable.find((f) => f.name === n) ?? (record && lockedFields?.[n] ? module.fields.find((f) => f.name === n) : undefined))
+        .filter((f) => !!f)
+        .map((f) => withRequired(f, rules.required)),
     }))
     .filter((s) => s.fields.length);
 

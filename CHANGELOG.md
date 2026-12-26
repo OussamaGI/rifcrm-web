@@ -2,6 +2,16 @@
 
 One section per phase, newest first. Requirements are in `../AGENTS.md` and the structure in `README.md`.
 
+## Phase 23: Layout rules and validation rules (2026-12-26)
+
+Delivers the web side of AUT-11 to AUT-20, CMB-7 and CMB-10 (`../docs/spec-rules.md`).
+
+- **Settings → Customization → Layout rules** (`pages/rules/LayoutRulesPage.tsx`): a list with summary, search, module filter, an *Active* switch per row, duplicate and delete; the editor picks the module, layout and field, then branches in order (conditions with the filter editor, all or any; fields and sections to show; fields to make required), full screen on phones.
+- **Settings → Customization → Validation rules** (`pages/rules/ValidationRulesPage.tsx`): the same list with the rule's message; the editor picks the module and field, up to 5 checks (operators per field type, compared with a value, another field or today ± days), optional conditions and the error message.
+- **Forms** (`crm/rules.ts`, mirroring the API's `modules/rules/`): the one-page form and wizards hide fields a layout rule controls until a branch shows them, mark required ones, and run the validation rules before saving (on create and every edit) with the rule's message; rules on fields the form doesn't show are left to the server. Wizard screens with nothing to show are skipped and marked *Not needed*. Record pages hide the hidden fields.
+- **Elsewhere:** `FilterFields` and `CriteriaEditor` take `fieldsOnly` (no owner or record dates); the module builder's field and layout delete messages name the rules deleted or switched off; Settings search features for both pages.
+- **Tests:** `phase23.test.tsx`. 166 tests across 24 files.
+
 ## Phase 22: Wizards (2026-12-25)
 
 Delivers the web side of WIZ-1 to WIZ-12 (`../docs/spec-wizards.md`).

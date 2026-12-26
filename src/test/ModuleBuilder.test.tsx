@@ -176,7 +176,7 @@ describe('module builder', () => {
     renderAt('/settings/modules/projects');
     await userEvent.click(await screen.findByRole('button', { name: 'Delete Score' }));
     const dialog = await screen.findByRole('dialog', { name: /Delete the “Score” field/ });
-    expect(dialog).toHaveTextContent('Workflows whose criteria or trigger use it are switched off');
+    expect(dialog).toHaveTextContent('workflows and rules that use it otherwise are switched off');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Delete field' }));
     expect(await screen.findByText(/Switched off the workflow that used it: Hot projects/)).toBeInTheDocument();
     expect(screen.getByText(/2 values cleared/)).toBeInTheDocument();

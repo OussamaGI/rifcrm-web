@@ -14,6 +14,8 @@ interface Props {
   autoFocus?: boolean;
   /** Offer "Me" for user values (list filters and views). Off for workflows, which have no "me". */
   allowMe?: boolean;
+  /** Only the module's fields: no owner or created and modified dates (layout and validation rules). */
+  fieldsOnly?: boolean;
 }
 
 const ME: RecordRef = { id: 'me', module: 'users', title: 'Me (whoever uses the list)' };
@@ -64,8 +66,8 @@ function DateValue({ kind, value, ariaLabel, onChange }: { kind: 'date' | 'datet
  * The three inputs of one filter: field, operator and a value input that
  * suits the field's type. Used by "Add filter" and the list view dialog.
  */
-export function FilterFields({ module, draft, onChange, name = 'Filter', autoFocus, allowMe = true }: Props) {
-  const targets = filterTargets(module);
+export function FilterFields({ module, draft, onChange, name = 'Filter', autoFocus, allowMe = true, fieldsOnly }: Props) {
+  const targets = filterTargets(module).filter((t) => !fieldsOnly || !!t.field);
   const target = targets.find((t) => t.name === draft.field);
   const op = target?.operators.find((o) => o.op === draft.op);
   const set = (patch: Partial<FilterDraft>) => onChange({ ...draft, ...patch });

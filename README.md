@@ -114,6 +114,13 @@ Module pages are generated from the metadata returned by `GET /api/v1/modules`. 
 - **Builder** (`WizardPage.tsx`): screens, the screen editor (`SectionsDesigner` from the layout designer), the layout's fields, wizard details, `ScreenButtons.tsx` for standard and custom buttons, preview.
 - **Record forms:** `crm/RecordFormDialog.tsx` opens `crm/RecordWizardDialog.tsx` when the person has a wizard for the module, otherwise the one-page form; `crm/DraftsDialog.tsx` lists the person's drafts from the list page.
 
+## Layout rules and validation rules (Phase 23)
+
+*Settings → Customization → Layout rules* (`/settings/layout-rules`) and *Validation rules* (`/settings/validation-rules`), both with `automation:read`. The code is in `src/pages/rules/` and the hooks in `src/api/rules.ts`.
+
+- **Pages:** `LayoutRulesPage.tsx` (branches with `CriteriaEditor`, fields and sections to show, fields to require) and `ValidationRulesPage.tsx` (checks, conditions, message); `ProblemList.tsx` shows the API's reasons.
+- **Forms:** `crm/rules.ts` evaluates the module's `layoutRules` and `validationRules` (from `GET /modules`) as the API does: `useLayoutRules` gives the hidden and required fields, `withRules` wraps the form's resolver. Used by `RecordFormDialog`, `RecordWizardDialog` (skipped screens) and `RecordDetailPage`.
+
 ## API apps (Phases 10 and 11)
 
 *Settings → Integrations → API apps* (`/settings/api-apps`, needs `api_apps:read`) lets admins connect other software to the REST API (RifCRM v2, `../docs/spec-v2.md`). The code is in `src/pages/admin/apiApps/` and the hooks in `src/api/apiApps.ts`.

@@ -21,6 +21,7 @@ import { textOn } from '../pages/blueprints/flow';
 import { fullName } from '../utils/validation';
 import { buildSchema, fromFormValue, initialValues, type FormValue } from './fields';
 import { FieldInput } from './FieldInput';
+import { useLayoutRules, withRequired, withRules } from './rules';
 import { UserInput } from './UserInput';
 
 export interface RecordWizardProps {
@@ -64,7 +65,26 @@ export function RecordWizardDialog({ module, wizard, open, record, preset, prese
   );
   const editable = useMemo(() => screenFields.flat(), [screenFields]);
   const schema = useMemo(() => buildSchema(editable), [editable]);
-  const { control, handleSubmit, reset, setError, trigger, getValues, clearErrors, formState: { errors, isDirty, dirtyFields, isSubmitting } } = useForm<Values>({ resolver: yupResolver(schema) as never });
+  // Layout and validation rules (AUT-13, AUT-17) on top of the field rules.
+  const resolver = useMemo(() => withRules(yupResolver(schema) as never, module, record, new Set(editable.map((f) => f.name))), [schema, module, record, editable]);
+  const { control, handleSubmit, reset, setError, trigger, getValues, clearErrors, formState: { errors, isDirty, dirtyFields, isSubmitting } } = useForm<Values>({ resolver });
+  const rules = useLayoutRules(module, control, record);
+  /** Screens whose every field a layout rule hides now: skipped, shown as "Not needed". */
+  const skipped = useMemo(
+    () => screens.map((s, i) => {
+      const all = s.sections.flatMap((sec) => sec.fields);
+      return all.some((n) => rules.hidden.has(n)) && !screenFields[i]!.some((f) => !rules.hidden.has(f.name)) && !all.some((n) => editing && lockedFields?.[n] && !rules.hidden.has(n));
+    }),
+    [screens, screenFields, rules.hidden, editing, lockedFields],
+  );
+  const nextShown = (from: number) => {
+    for (let i = from + 1; i < screens.length; i++) if (!skipped[i]) return i;
+    return -1;
+  };
+  const prevShown = (from: number) => {
+    for (let i = from - 1; i >= 0; i--) if (!skipped[i]) return i;
+    return 0;
+  };
   const currency = useWatch({ control, name: 'currency' });
 
   const [index, setIndex] = useState(0);
@@ -103,7 +123,7 @@ export function RecordWizardDialog({ module, wizard, open, record, preset, prese
   }, [index, open]);
 
   const screen = screens[index];
-  const last = index === screens.length - 1;
+  const last = nextShown(index) < 0;
 
   const goTo = (i: number, remember = true) => {
     if (remember) setTrail((t) => [...t, index]);
@@ -117,6 +137,7 @@ export function RecordWizardDialog({ module, wizard, open, record, preset, prese
   /** Checks every screen and goes to the first with a problem. */
   const checkAll = async () => {
     for (let i = 0; i < screens.length; i++) {
+      if (skipped[i]) continue;
       if (!(await trigger(screenFields[i]!.map((f) => f.name)))) {
         setIndex(i);
         setTimeout(() => trigger(screenFields[i]!.map((f) => f.name), { shouldFocus: true }));
@@ -127,12 +148,13 @@ export function RecordWizardDialog({ module, wizard, open, record, preset, prese
   };
 
   const next = async () => {
-    if (await checkScreen(index)) goTo(index + 1);
+    const to = nextShown(index);
+    if (to >= 0 && (await checkScreen(index))) goTo(to);
   };
   const back = () => {
     const prev = trail.at(-1);
     setTrail((t) => t.slice(0, -1));
-    setIndex(prev ?? Math.max(0, index - 1));
+    setIndex(prev !== undefined && !skipped[prev] ? prev : prevShown(index));
   };
 
   const payload = (values: Values, forDraft = false) => {
@@ -271,8 +293,9 @@ export function RecordWizardDialog({ module, wizard, open, record, preset, prese
           ) : (
             <Stepper nonLinear activeStep={index} aria-label="Progress" alternativeLabel={screens.length > 3}>
               {screens.map((s, i) => (
-                <Step key={s.id} completed={i < reached && i !== index}>
-                  <StepButton onClick={() => goTo(i, false)} disabled={i > reached} aria-current={i === index ? 'step' : undefined}>{s.name}</StepButton>
+                <Step key={s.id} completed={i < reached && i !== index && !skipped[i]} disabled={skipped[i]}>
+                  <StepButton onClick={() => goTo(i, false)} disabled={i > reached || skipped[i]} aria-current={i === index ? 'step' : undefined}
+                    optional={skipped[i] ? <Typography variant="caption" color="text.secondary">Not needed</Typography> : undefined}>{s.name}</StepButton>
                 </Step>
               ))}
             </Stepper>
@@ -287,7 +310,11 @@ export function RecordWizardDialog({ module, wizard, open, record, preset, prese
               </Box>
               {errors.root && <Alert severity="error">{errors.root.message}</Alert>}
               {screen.sections.map((section) => {
-                const fields = section.fields.map((n) => byName.get(n)).filter((f): f is FieldDef => !!f && (!f.readOnly || !!(editing && lockedFields?.[f.name])));
+                const fields = section.fields
+                  .filter((n) => !rules.hidden.has(n))
+                  .map((n) => byName.get(n))
+                  .filter((f): f is FieldDef => !!f && (!f.readOnly || !!(editing && lockedFields?.[f.name])))
+                  .map((f) => withRequired(f, rules.required));
                 if (!fields.length) return null;
                 return (
                   <Box key={section.name} component="fieldset" sx={{ border: 0, p: 0, m: 0 }}>

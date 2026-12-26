@@ -102,7 +102,7 @@ function FieldsTab({ module, editable }: { module: ModuleDef; editable: boolean 
         open={!!deleting}
         destructive
         title={`Delete the “${deleting?.label}” field?`}
-        message={`Its values are removed from every ${module.singularName.toLowerCase()} record, and it is removed from layouts, views, reports, dashboards and webhooks. Workflows whose criteria or trigger use it are switched off for you to review. This cannot be undone.`}
+        message={`Its values are removed from every ${module.singularName.toLowerCase()} record, and it is removed from layouts, views, reports, dashboards and webhooks. Layout and validation rules about it are deleted; workflows and rules that use it otherwise are switched off for you to review. This cannot be undone.`}
         confirmLabel="Delete field"
         loading={remove.isPending}
         onClose={() => setDeleting(null)}
@@ -111,7 +111,16 @@ function FieldsTab({ module, editable }: { module: ModuleDef; editable: boolean 
             const res = await remove.mutateAsync(deleting!.name);
             const cleared = res.valuesCleared ? ` (${res.valuesCleared} value${res.valuesCleared === 1 ? '' : 's'} cleared)` : '';
             const off = res.workflowsSwitchedOff ?? [];
-            if (off.length) {
+            const rulesGone = res.rulesDeleted ?? [];
+            const rulesOff = res.rulesSwitchedOff ?? [];
+            if (rulesGone.length || rulesOff.length) {
+              notify([
+                `Field deleted${cleared}.`,
+                off.length ? `Workflows switched off: ${off.map((w) => w.name).join(', ')}.` : '',
+                rulesGone.length ? `Rules deleted: ${rulesGone.join(', ')}.` : '',
+                rulesOff.length ? `Rules switched off for review under Settings → Customization: ${rulesOff.join(', ')}.` : '',
+              ].filter(Boolean).join(' '), 'warning');
+            } else if (off.length) {
               notify(`Field deleted${cleared}. Switched off ${off.length === 1 ? 'the workflow' : `${off.length} workflows`} that used it: ${off.map((w) => w.name).join(', ')}. Review ${off.length === 1 ? 'it' : 'them'} under Settings → Automation.`, 'warning');
             } else {
               notify(`Field deleted${cleared}`);
